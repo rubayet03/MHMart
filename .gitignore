@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+# Ignore Markdown docs except README.md
+*.md
+!README.md
