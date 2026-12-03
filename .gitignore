@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 # Ignore Markdown docs except README.md
 *.md
 !README.md
+
+# Ignore docs folder
+/docs/
