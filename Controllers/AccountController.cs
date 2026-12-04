@@ -12,15 +12,18 @@ namespace MHMart.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly ICartService _cartService;
+        private readonly IOrderService _orderService;
 
         public AccountController(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
-            ICartService cartService)
+            ICartService cartService,
+            IOrderService orderService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _cartService = cartService;
+            _orderService = orderService;
         }
 
         [HttpGet]
@@ -208,6 +211,20 @@ namespace MHMart.Controllers
 
             TempData["Success"] = "Your profile has been updated.";
             return RedirectToAction(nameof(Profile));
+        }
+
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> OrderHistory()
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Challenge();
+            }
+
+            var orders = await _orderService.GetUserOrdersAsync(userId);
+            return View(orders);
         }
     }
 }
