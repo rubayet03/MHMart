@@ -1,4 +1,5 @@
 using MHMart.Models;
+using MHMart.Services;
 using MHMart.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -10,13 +11,16 @@ namespace MHMart.Controllers
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly ICartService _cartService;
 
         public AccountController(
             UserManager<ApplicationUser> userManager,
-            SignInManager<ApplicationUser> signInManager)
+            SignInManager<ApplicationUser> signInManager,
+            ICartService cartService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _cartService = cartService;
         }
 
         [HttpGet]
@@ -126,6 +130,17 @@ namespace MHMart.Controllers
 
             ModelState.AddModelError(string.Empty, "Invalid email or password.");
             return View(model);
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            await _signInManager.SignOutAsync();
+            _cartService.Clear();
+            TempData["Success"] = "You have been logged out.";
+            return RedirectToAction("Index", "Home");
         }
 
         [AllowAnonymous]
