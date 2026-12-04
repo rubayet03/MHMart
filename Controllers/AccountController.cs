@@ -150,5 +150,64 @@ namespace MHMart.Controllers
             Response.StatusCode = StatusCodes.Status403Forbidden;
             return View();
         }
+
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> Profile()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user is null)
+            {
+                return NotFound();
+            }
+
+            return View(new ProfileViewModel
+            {
+                Email = user.Email ?? string.Empty,
+                FullName = user.FullName,
+                PhoneNumber = user.PhoneNumber ?? string.Empty,
+                DefaultShippingAddress = user.DefaultShippingAddress
+            });
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Profile(ProfileViewModel model)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user is null)
+            {
+                return NotFound();
+            }
+
+            model.Email = user.Email ?? string.Empty;
+            ModelState.Remove(nameof(ProfileViewModel.Email));
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            user.FullName = model.FullName.Trim();
+            user.PhoneNumber = model.PhoneNumber.Trim();
+            user.DefaultShippingAddress = string.IsNullOrWhiteSpace(model.DefaultShippingAddress)
+                ? null
+                : model.DefaultShippingAddress.Trim();
+
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError(string.Empty, error.Description);
+                }
+
+                return View(model);
+            }
+
+            TempData["Success"] = "Your profile has been updated.";
+            return RedirectToAction(nameof(Profile));
+        }
     }
 }
