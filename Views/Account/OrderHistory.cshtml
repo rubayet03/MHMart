@@ -61,6 +61,141 @@
                                     </button>
                                 </td>
                             </tr>
+                            <tr class="border-0">
+                                <td colspan="6" class="p-0 border-0">
+                                    <div class="collapse" id="order-details-@order.Id">
+                                        <div class="p-3 bg-light border-top">
+                                            @if (order.Status == OrderStatus.Cancelled)
+                                            {
+                                                <div class="alert alert-danger py-2 px-3 mb-3 d-inline-flex align-items-center" role="status">
+                                                    <span class="fw-semibold">Order Cancelled</span>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                var steps = new[] { "Pending", "Processing", "Shipped", "Delivered" };
+                                                var currentStep = order.Status switch
+                                                {
+                                                    OrderStatus.Pending => 0,
+                                                    OrderStatus.Processing => 1,
+                                                    OrderStatus.Shipped => 2,
+                                                    OrderStatus.Delivered => 3,
+                                                    _ => 0
+                                                };
+
+                                                <div class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2 mb-3">
+                                                    @for (var stepIndex = 0; stepIndex < steps.Length; stepIndex++)
+                                                    {
+                                                        var isCompleted = stepIndex < currentStep;
+                                                        var isCurrent = stepIndex == currentStep;
+                                                        var circleClass = isCompleted
+                                                            ? "bg-success text-white"
+                                                            : isCurrent
+                                                                ? "bg-primary text-white"
+                                                                : "bg-secondary-subtle text-muted";
+                                                        var labelClass = isCompleted
+                                                            ? "text-success fw-medium"
+                                                            : isCurrent
+                                                                ? "text-primary fw-bold"
+                                                                : "text-muted";
+
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center small fw-semibold @circleClass"
+                                                                  style="width: 28px; height: 28px;">
+                                                                @(isCompleted ? "✓" : (stepIndex + 1).ToString())
+                                                            </span>
+                                                            <span class="small @labelClass">@steps[stepIndex]</span>
+                                                        </div>
+
+                                                        @if (stepIndex < steps.Length - 1)
+                                                        {
+                                                            var lineClass = isCompleted ? "border-success" : "border-secondary-subtle";
+                                                            <div class="flex-grow-1 border-top border-2 d-none d-sm-block @lineClass"></div>
+                                                        }
+                                                    }
+                                                </div>
+                                            }
+
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-bordered bg-white mb-3">
+                                                    <thead class="table-light">
+                                                        <tr>
+                                                            <th scope="col">Product</th>
+                                                            <th scope="col" class="text-end">Unit Price</th>
+                                                            <th scope="col" class="text-center">Qty</th>
+                                                            <th scope="col" class="text-end">Line Total</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach (var item in order.OrderItems)
+                                                        {
+                                                            <tr>
+                                                                <td>@item.ProductName</td>
+                                                                <td class="text-end">৳ @item.UnitPrice.ToString("N2")</td>
+                                                                <td class="text-center">@item.Quantity</td>
+                                                                <td class="text-end">৳ @item.LineTotal.ToString("N2")</td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            </div>
+
+                                            @{
+                                                var deliveryZoneLabel = order.DeliveryZone switch
+                                                {
+                                                    DeliveryZone.InsideDhaka => "Inside Dhaka",
+                                                    DeliveryZone.OutsideDhaka => "Outside Dhaka",
+                                                    _ => order.DeliveryZone.ToString()
+                                                };
+                                                var paymentMethodLabel = order.PaymentMethod == "CashOnDelivery"
+                                                    ? "Cash on Delivery"
+                                                    : order.PaymentMethod;
+                                            }
+
+                                            <div class="row g-3">
+                                                <div class="col-md-7">
+                                                    <div class="bg-white border rounded p-3 h-100">
+                                                        <h6 class="fw-semibold mb-2">Shipping &amp; Payment</h6>
+                                                        <dl class="row mb-0 small">
+                                                            <dt class="col-sm-4 text-muted">Shipping Name</dt>
+                                                            <dd class="col-sm-8 mb-1">@order.ShippingName</dd>
+
+                                                            <dt class="col-sm-4 text-muted">Shipping Phone</dt>
+                                                            <dd class="col-sm-8 mb-1">@order.ShippingPhone</dd>
+
+                                                            <dt class="col-sm-4 text-muted">Shipping Address</dt>
+                                                            <dd class="col-sm-8 mb-1">@order.ShippingAddress</dd>
+
+                                                            <dt class="col-sm-4 text-muted">Delivery Zone</dt>
+                                                            <dd class="col-sm-8 mb-1">@deliveryZoneLabel</dd>
+
+                                                            <dt class="col-sm-4 text-muted">Payment Method</dt>
+                                                            <dd class="col-sm-8 mb-0">@paymentMethodLabel</dd>
+                                                        </dl>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-5">
+                                                    <div class="bg-white border rounded p-3 h-100">
+                                                        <h6 class="fw-semibold mb-2">Order Totals</h6>
+                                                        <div class="d-flex justify-content-between small mb-1">
+                                                            <span class="text-muted">Subtotal</span>
+                                                            <span>৳ @order.SubTotal.ToString("N2")</span>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between small mb-2">
+                                                            <span class="text-muted">Delivery Fee</span>
+                                                            <span>৳ @order.DeliveryFee.ToString("N2")</span>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between border-top pt-2 fw-bold">
+                                                            <span>Grand Total</span>
+                                                            <span>৳ @order.GrandTotal.ToString("N2")</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
                         }
                     </tbody>
                 </table>
