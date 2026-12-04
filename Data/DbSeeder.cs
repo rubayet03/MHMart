@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MHMart.Models;
-using MHMART.Models.Enums;
+using MHMart.Models.Enums;
 
 namespace MHMart.Data;
 

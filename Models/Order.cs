@@ -1,4 +1,4 @@
-using MHMART.Models.Enums;
+using MHMart.Models.Enums;
 
 namespace MHMart.Models;
 

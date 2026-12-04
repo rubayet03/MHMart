@@ -1,4 +1,4 @@
-namespace MHMART.Models.Enums;
+namespace MHMart.Models.Enums;
 
 public enum DeliveryZone
 {
