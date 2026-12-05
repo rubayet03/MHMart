@@ -1,0 +1,166 @@
+@model MHMart.ViewModels.PaginationViewModel
+@{
+    if (Model.TotalPages <= 1)
+    {
+        return;
+    }
+
+    int currentPage = Math.Clamp(Model.CurrentPage, 1, Model.TotalPages);
+    int totalPages = Model.TotalPages;
+
+    var pages = new List<int?>();
+    if (totalPages <= 7)
+    {
+        for (int i = 1; i <= totalPages; i++)
+        {
+            pages.Add(i);
+        }
+    }
+    else
+    {
+        int windowStart = Math.Max(2, currentPage - 1);
+        int windowEnd = Math.Min(totalPages - 1, currentPage + 1);
+
+        if (currentPage <= 3)
+        {
+            windowStart = 2;
+            windowEnd = Math.Min(totalPages - 1, 4);
+        }
+        else if (currentPage >= totalPages - 2)
+        {
+            windowStart = Math.Max(2, totalPages - 3);
+            windowEnd = totalPages - 1;
+        }
+
+        if (windowStart == 3)
+        {
+            windowStart = 2;
+        }
+        if (windowEnd == totalPages - 2)
+        {
+            windowEnd = totalPages - 1;
+        }
+
+        pages.Add(1);
+        if (windowStart > 2)
+        {
+            pages.Add(null);
+        }
+        for (int i = windowStart; i <= windowEnd; i++)
+        {
+            pages.Add(i);
+        }
+        if (windowEnd < totalPages - 1)
+        {
+            pages.Add(null);
+        }
+        pages.Add(totalPages);
+    }
+
+    Dictionary<string, string> BuildRouteData(int targetPage)
+    {
+        var routeData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (Model.RouteValues is not null)
+        {
+            foreach (var kvp in Model.RouteValues)
+            {
+                if (!string.IsNullOrEmpty(kvp.Value))
+                {
+                    routeData[kvp.Key] = kvp.Value;
+                }
+            }
+        }
+        routeData["page"] = targetPage.ToString();
+        return routeData;
+    }
+}
+
+<nav aria-label="Pagination">
+    <ul class="mh-pagination">
+        <li class="mh-page-item">
+            @if (Model.HasPreviousPage)
+            {
+                <a class="mh-page-link mh-page-nav"
+                   asp-controller="@Model.Controller"
+                   asp-action="@Model.Action"
+                   asp-all-route-data="BuildRouteData(currentPage - 1)"
+                   aria-label="Previous page">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    <span class="d-none d-sm-inline">Previous</span>
+                </a>
+            }
+            else
+            {
+                <span class="mh-page-link mh-page-nav is-disabled"
+                      tabindex="-1"
+                      aria-disabled="true"
+                      aria-label="Previous page">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    <span class="d-none d-sm-inline">Previous</span>
+                </span>
+            }
+        </li>
+
+        @foreach (var item in pages)
+        {
+            if (item is null)
+            {
+                <li class="mh-page-item" aria-hidden="true">
+                    <span class="mh-page-ellipsis">&hellip;</span>
+                </li>
+            }
+            else
+            {
+                int pageNumber = item.Value;
+                bool isCurrent = pageNumber == currentPage;
+                <li class="mh-page-item">
+                    @if (isCurrent)
+                    {
+                        <a class="mh-page-link is-active"
+                           asp-controller="@Model.Controller"
+                           asp-action="@Model.Action"
+                           asp-all-route-data="BuildRouteData(pageNumber)"
+                           aria-current="page"
+                           aria-label="Page @pageNumber">
+                            @pageNumber
+                        </a>
+                    }
+                    else
+                    {
+                        <a class="mh-page-link"
+                           asp-controller="@Model.Controller"
+                           asp-action="@Model.Action"
+                           asp-all-route-data="BuildRouteData(pageNumber)"
+                           aria-label="Page @pageNumber">
+                            @pageNumber
+                        </a>
+                    }
+                </li>
+            }
+        }
+
+        <li class="mh-page-item">
+            @if (Model.HasNextPage)
+            {
+                <a class="mh-page-link mh-page-nav"
+                   asp-controller="@Model.Controller"
+                   asp-action="@Model.Action"
+                   asp-all-route-data="BuildRouteData(currentPage + 1)"
+                   aria-label="Next page">
+                    <span class="d-none d-sm-inline">Next</span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </a>
+            }
+            else
+            {
+                <span class="mh-page-link mh-page-nav is-disabled"
+                      tabindex="-1"
+                      aria-disabled="true"
+                      aria-label="Next page">
+                    <span class="d-none d-sm-inline">Next</span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </span>
+            }
+        </li>
+    </ul>
+</nav>

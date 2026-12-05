@@ -722,6 +722,7 @@ a:hover {
   .mh-category-arrow,
   .mh-section-link i,
   .mh-product-img-wrap img,
+  .mh-page-link,
   .btn {
     transition: none !important;
   }
@@ -782,5 +783,77 @@ a:hover {
   overflow: hidden;
   min-height: 2.6em;
 }
+
+/* Pagination */
+.mh-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.mh-page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.35rem;
+  height: 2.35rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-sm);
+  background-color: var(--mh-surface);
+  color: var(--mh-ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mh-page-link:hover {
+  background-color: var(--mh-surface-muted);
+  border-color: var(--mh-border-strong);
+  color: var(--mh-ink);
+}
+
+.mh-page-link:focus-visible {
+  outline: 2px solid var(--mh-accent);
+  outline-offset: 2px;
+}
+
+.mh-page-link.is-active,
+.mh-page-link.is-active:hover {
+  background-color: var(--mh-ink);
+  border-color: var(--mh-ink);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.mh-page-link.is-disabled,
+.mh-page-link.is-disabled:hover {
+  background-color: var(--mh-surface-muted);
+  border-color: var(--mh-border);
+  color: var(--mh-ink-muted);
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.mh-page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2.35rem;
+  color: var(--mh-ink-muted);
+  font-size: 0.9rem;
+  user-select: none;
+}
+
 
 
