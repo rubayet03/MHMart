@@ -134,4 +134,36 @@
     }
 </section>
 
-<!-- Step 8.3: Featured Products section will be added here -->
+<section class="mh-section mb-4 mh-fade-up mh-fade-up-delay" aria-labelledby="mh-featured-heading">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+        <div>
+            <h2 id="mh-featured-heading" class="mh-section-title mb-1">Featured Essentials</h2>
+            <p class="text-muted small mb-0">Hand-picked everyday staples ready to deliver.</p>
+        </div>
+        <a asp-controller="Products" asp-action="Index" class="mh-section-link d-inline-flex align-items-center gap-1">
+            <span>View All Products</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+    </div>
+
+    @if (Model.FeaturedProducts.Any())
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+            @foreach (var product in Model.FeaturedProducts)
+            {
+                <div class="col">
+                    <partial name="_ProductCard" model="new MHMart.ViewModels.ProductCardViewModel { Product = product, LowStockThreshold = Model.LowStockThreshold }" />
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card p-5 text-center">
+            <p class="text-muted mb-3">No featured products are currently highlighted.</p>
+            <div>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-mh-primary">Browse All Products</a>
+            </div>
+        </div>
+    }
+</section>
