@@ -977,6 +977,12 @@ a:hover {
   box-shadow: none;
 }
 
+.mh-catalog-search-input::-webkit-search-cancel-button,
+.mh-catalog-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .mh-catalog-search-clear {
   border: 0;
   background-color: transparent;
