@@ -516,3 +516,213 @@ a:hover {
   color: var(--mh-accent);
   text-decoration: underline;
 }
+
+/* Homepage Hero & Bento Highlights */
+.mh-hero {
+  background-color: var(--mh-surface);
+  background-image: radial-gradient(circle at 88% 18%, rgba(233, 243, 239, 0.9) 0%, rgba(233, 243, 239, 0) 56%);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-lg);
+}
+
+.mh-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background-color: var(--mh-accent-soft);
+  color: var(--mh-accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.mh-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--mh-accent);
+}
+
+.mh-hero-title {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--mh-ink);
+}
+
+.mh-hero-subtitle {
+  font-size: 1.03rem;
+  color: var(--mh-ink-muted);
+  max-width: 48ch;
+}
+
+.mh-bento-tile {
+  background-color: var(--mh-canvas);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-md);
+  padding: 1.1rem 1.15rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.mh-bento-tile:hover {
+  border-color: var(--mh-border-strong);
+  background-color: var(--mh-surface);
+}
+
+.mh-bento-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--mh-radius-sm);
+  background-color: var(--mh-accent-soft);
+  color: var(--mh-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+
+.mh-bento-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mh-ink-muted);
+  margin-bottom: 0.2rem;
+}
+
+.mh-bento-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--mh-ink);
+  line-height: 1.2;
+}
+
+.mh-bento-meta {
+  font-size: 0.82rem;
+  color: var(--mh-ink-muted);
+  margin-top: 0.15rem;
+}
+
+/* Homepage Sections & Category Quick-Nav */
+.mh-section {
+  scroll-margin-top: 84px;
+}
+
+.mh-section-title {
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--mh-ink);
+}
+
+.mh-section-link {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--mh-accent);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.mh-section-link i {
+  transition: transform 0.2s ease;
+}
+
+.mh-section-link:hover {
+  color: var(--mh-accent-hover);
+}
+
+.mh-section-link:hover i {
+  transform: translateX(3px);
+}
+
+.mh-category-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.1rem;
+  background-color: var(--mh-surface);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-md);
+  text-decoration: none;
+  color: var(--mh-ink);
+}
+
+.mh-category-card:hover {
+  color: var(--mh-ink);
+  border-color: var(--mh-accent);
+}
+
+.mh-category-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--mh-radius-sm);
+  background-color: var(--mh-accent-soft);
+  color: var(--mh-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mh-category-card:hover .mh-category-icon {
+  background-color: var(--mh-accent);
+  color: #FFFFFF;
+}
+
+.mh-category-arrow {
+  color: var(--mh-ink-muted);
+  font-size: 0.95rem;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.mh-category-card:hover .mh-category-arrow {
+  color: var(--mh-accent);
+  transform: translateX(4px);
+}
+
+.mh-category-name {
+  font-weight: 600;
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+}
+
+/* Entrance Animation */
+@keyframes mhFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mh-fade-up {
+  animation: mhFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mh-fade-up-delay {
+  animation-delay: 0.08s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mh-fade-up,
+  .mh-fade-up-delay {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .mh-card-hover,
+  .mh-category-icon,
+  .mh-category-arrow,
+  .mh-section-link i,
+  .btn {
+    transition: none !important;
+  }
+}
+

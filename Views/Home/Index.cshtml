@@ -1,8 +1,137 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model MHMart.ViewModels.HomeViewModel
+@{
+    ViewData["Title"] = "Everyday Essentials";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@functions {
+    private static string GetCategoryIcon(string categoryName) =>
+        categoryName.Trim().ToLowerInvariant() switch
+        {
+            "groceries" => "bi-basket2",
+            "household" => "bi-house-heart",
+            "personal care" => "bi-droplet",
+            "beverages" => "bi-cup-hot",
+            "snacks" => "bi-cookie",
+            _ => "bi-grid"
+        };
+}
+
+<section class="mh-hero mh-fade-up p-4 p-md-5 mb-5" aria-labelledby="mh-hero-heading">
+    <div class="row align-items-center g-4 g-lg-5">
+        <div class="col-lg-6">
+            <div class="mh-eyebrow-pill mb-3">
+                <span class="mh-eyebrow-dot" aria-hidden="true"></span>
+                <span>Everyday Essentials &middot; Bangladesh</span>
+            </div>
+
+            <h1 id="mh-hero-heading" class="mh-hero-title mb-3">
+                Daily essentials, delivered simply.
+            </h1>
+
+            <p class="mh-hero-subtitle mb-0">
+                Curated pantry staples, household care, beverages, and snacks at honest prices&mdash;with straightforward Cash on Delivery to your doorstep.
+            </p>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <a asp-controller="Products" asp-action="Index" class="btn btn-mh-primary btn-lg px-4">
+                    Shop Catalog
+                </a>
+                <a href="#categories" class="btn btn-mh-outline btn-lg px-4">
+                    Browse Categories
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="row row-cols-2 g-3">
+                <div class="col">
+                    <div class="mh-bento-tile h-100">
+                        <div class="mh-bento-icon mb-3">
+                            <i class="bi bi-truck" aria-hidden="true"></i>
+                        </div>
+                        <div class="mh-bento-label">Inside Dhaka</div>
+                        <div class="mh-bento-value price-bdt">৳ @Model.InsideDhakaFee.ToString("N0")</div>
+                        <div class="mh-bento-meta">Flat delivery</div>
+                    </div>
+                </div>
+
+                <div class="col">
+                    <div class="mh-bento-tile h-100">
+                        <div class="mh-bento-icon mb-3">
+                            <i class="bi bi-box-seam" aria-hidden="true"></i>
+                        </div>
+                        <div class="mh-bento-label">Outside Dhaka</div>
+                        <div class="mh-bento-value price-bdt">৳ @Model.OutsideDhakaFee.ToString("N0")</div>
+                        <div class="mh-bento-meta">Nationwide</div>
+                    </div>
+                </div>
+
+                <div class="col">
+                    <div class="mh-bento-tile h-100">
+                        <div class="mh-bento-icon mb-3">
+                            <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                        </div>
+                        <div class="mh-bento-label">Cash on Delivery</div>
+                        <div class="mh-bento-value">COD</div>
+                        <div class="mh-bento-meta">Pay at your doorstep</div>
+                    </div>
+                </div>
+
+                <div class="col">
+                    <div class="mh-bento-tile h-100">
+                        <div class="mh-bento-icon mb-3">
+                            <i class="bi bi-grid" aria-hidden="true"></i>
+                        </div>
+                        <div class="mh-bento-label">Curated Aisles</div>
+                        <div class="mh-bento-value price-bdt">@Model.Categories.Count</div>
+                        <div class="mh-bento-meta">Everyday categories</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="categories" class="mh-section mb-5 mh-fade-up mh-fade-up-delay" aria-labelledby="mh-categories-heading">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+        <div>
+            <h2 id="mh-categories-heading" class="mh-section-title mb-1">Shop by Category</h2>
+            <p class="text-muted small mb-0">Jump straight to the aisle you need.</p>
+        </div>
+        <a asp-controller="Products" asp-action="Index" class="mh-section-link d-inline-flex align-items-center gap-1">
+            <span>All Products</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+    </div>
+
+    @if (Model.Categories.Count == 0)
+    {
+        <div class="card p-4 text-center text-muted">
+            No categories available yet.
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-5 g-3">
+            @foreach (var category in Model.Categories)
+            {
+                <div class="col">
+                    <a asp-controller="Products"
+                       asp-action="Index"
+                       asp-route-categoryId="@category.Id"
+                       class="mh-category-card mh-card-hover h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <span class="mh-category-icon">
+                                <i class="bi @GetCategoryIcon(category.Name)" aria-hidden="true"></i>
+                            </span>
+                            <i class="bi bi-arrow-right mh-category-arrow" aria-hidden="true"></i>
+                        </div>
+                        <div class="mh-category-name">@category.Name</div>
+                    </a>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<!-- Step 8.3: Featured Products section will be added here -->
