@@ -1,0 +1,249 @@
+@using System.Globalization
+@model MHMart.ViewModels.ProductDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+
+    string categoryName = string.IsNullOrWhiteSpace(Model.CategoryName)
+        ? "Essentials"
+        : Model.CategoryName;
+
+    string imgSrc = string.IsNullOrWhiteSpace(Model.ImageUrl)
+        ? "/images/products/placeholder.jpg"
+        : Model.ImageUrl;
+
+    string description = string.IsNullOrWhiteSpace(Model.Description)
+        ? "Everyday essential from MHMART."
+        : Model.Description;
+
+    string unitPriceInvariant = Model.Price.ToString(CultureInfo.InvariantCulture);
+}
+
+<section class="mh-fade-up mb-4" aria-label="Breadcrumb">
+    <nav aria-label="Breadcrumb">
+        <ol class="breadcrumb mh-breadcrumb mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Home</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-controller="Products" asp-action="Index">Catalog</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@Model.CategoryId">@categoryName</a>
+            </li>
+            <li class="breadcrumb-item active text-truncate" aria-current="page" style="max-width: 28ch;">
+                @Model.Name
+            </li>
+        </ol>
+    </nav>
+</section>
+
+<section class="mh-fade-up mb-5" aria-labelledby="mh-details-heading">
+    <div class="row g-4 g-lg-5 align-items-start">
+        <div class="col-12 col-lg-6">
+            <div class="mh-details-media mh-img-zoom">
+                @if (Model.IsFeatured)
+                {
+                    <span class="mh-details-featured-pill">
+                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                        <span>Featured</span>
+                    </span>
+                }
+
+                <img src="@imgSrc"
+                     alt="@Model.Name"
+                     class="w-100 h-100"
+                     onerror="this.onerror=null;this.src='/images/products/placeholder.jpg';" />
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="mb-2">
+                <a asp-controller="Products"
+                   asp-action="Index"
+                   asp-route-categoryId="@Model.CategoryId"
+                   class="mh-details-category-pill">
+                    @categoryName
+                </a>
+            </div>
+
+            <h1 id="mh-details-heading" class="mh-details-title mb-3">@Model.Name</h1>
+
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                <div class="price-bdt mh-details-price">৳ @Model.Price.ToString("N2")</div>
+
+                <div class="d-inline-flex align-items-center gap-2">
+                    @if (Model.IsOutOfStock)
+                    {
+                        <span class="mh-badge-danger">
+                            <i class="bi bi-x-circle" aria-hidden="true"></i>
+                            <span>Out of Stock</span>
+                        </span>
+                    }
+                    else if (Model.IsLowStock)
+                    {
+                        <span class="mh-badge-warning">
+                            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                            <span>Only @Model.StockQuantity left</span>
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="mh-badge-success">
+                            <i class="bi bi-check-circle" aria-hidden="true"></i>
+                            <span>In Stock</span>
+                        </span>
+                        <span class="text-muted small">@Model.StockQuantity available</span>
+                    }
+                </div>
+            </div>
+
+            <p class="mh-details-description mb-4">@description</p>
+
+            @if (Model.IsOutOfStock)
+            {
+                <div class="mh-details-oos-box p-3 p-sm-4 mb-4">
+                    <p class="small text-muted mb-3">
+                        This item is currently unavailable. Check back soon or explore similar staples in @categoryName.
+                    </p>
+                    <div class="d-flex flex-column flex-sm-row gap-2">
+                        <button type="button" class="btn btn-mh-outline flex-fill py-2" disabled>
+                            Currently Out of Stock
+                        </button>
+                        <a asp-controller="Products"
+                           asp-action="Index"
+                           asp-route-categoryId="@Model.CategoryId"
+                           class="btn btn-mh-primary flex-fill py-2 text-center">
+                            Browse more in @categoryName
+                        </a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <form asp-controller="Cart" asp-action="AddToCart" method="post" class="mh-details-purchase-box p-3 p-sm-4 mb-4">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@Model.Id" />
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                        <div>
+                            <label for="mh-details-qty" class="mh-details-field-label d-block mb-1">Quantity</label>
+                            <div class="mh-qty-stepper"
+                                 data-qty-stepper
+                                 data-unit-price="@unitPriceInvariant"
+                                 data-max-qty="@Model.StockQuantity">
+                                <button type="button"
+                                        class="mh-qty-btn"
+                                        data-qty-dec
+                                        aria-label="Decrease quantity"
+                                        disabled>
+                                    &minus;
+                                </button>
+                                <input id="mh-details-qty"
+                                       type="number"
+                                       name="quantity"
+                                       min="1"
+                                       max="@Model.StockQuantity"
+                                       value="1"
+                                       inputmode="numeric"
+                                       class="mh-qty-input"
+                                       data-qty-input
+                                       aria-label="Quantity" />
+                                @if (Model.StockQuantity <= 1)
+                                {
+                                    <button type="button"
+                                            class="mh-qty-btn"
+                                            data-qty-inc
+                                            aria-label="Increase quantity"
+                                            disabled>
+                                        +
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="mh-qty-btn"
+                                            data-qty-inc
+                                            aria-label="Increase quantity">
+                                        +
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="text-sm-end">
+                            <span class="mh-details-field-label d-block mb-1">Subtotal</span>
+                            <div class="price-bdt mh-details-subtotal" data-qty-subtotal>
+                                ৳ @Model.Price.ToString("N2")
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-mh-primary btn-lg w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-bag-plus" aria-hidden="true"></i>
+                        <span>Add to Cart</span>
+                    </button>
+                </form>
+            }
+
+            <div class="mh-details-delivery-card" aria-label="Delivery and payment details">
+                <div class="mh-details-delivery-row">
+                    <span class="mh-details-delivery-icon">
+                        <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                    </span>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold small text-dark">Cash on Delivery</div>
+                        <div class="text-muted small">Pay at your doorstep when your order arrives</div>
+                    </div>
+                </div>
+
+                <div class="mh-details-delivery-row">
+                    <span class="mh-details-delivery-icon">
+                        <i class="bi bi-truck" aria-hidden="true"></i>
+                    </span>
+                    <div class="flex-grow-1 d-flex align-items-center justify-content-between gap-2">
+                        <span class="small fw-medium text-dark">Inside Dhaka Delivery</span>
+                        <span class="price-bdt small text-dark">৳ @Model.InsideDhakaFee.ToString("N2")</span>
+                    </div>
+                </div>
+
+                <div class="mh-details-delivery-row">
+                    <span class="mh-details-delivery-icon">
+                        <i class="bi bi-box-seam" aria-hidden="true"></i>
+                    </span>
+                    <div class="flex-grow-1 d-flex align-items-center justify-content-between gap-2">
+                        <span class="small fw-medium text-dark">Outside Dhaka Delivery</span>
+                        <span class="price-bdt small text-dark">৳ @Model.OutsideDhakaFee.ToString("N2")</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (Model.RelatedProducts.Any())
+{
+    <section class="mh-section mh-fade-up mh-fade-up-delay pt-2" aria-labelledby="mh-related-heading">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+            <div>
+                <h2 id="mh-related-heading" class="mh-section-title mb-1">More in @categoryName</h2>
+                <p class="text-muted small mb-0">Other essentials from the same aisle.</p>
+            </div>
+            <a asp-controller="Products"
+               asp-action="Index"
+               asp-route-categoryId="@Model.CategoryId"
+               class="mh-section-link d-inline-flex align-items-center gap-1">
+                <span>View all in @categoryName</span>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            @foreach (var related in Model.RelatedProducts)
+            {
+                <div class="col">
+                    <partial name="_ProductCard" model="related" />
+                </div>
+            }
+        </div>
+    </section>
+}
