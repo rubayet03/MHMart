@@ -1,0 +1,248 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model MHMart.ViewModels.ProductCatalogViewModel
+@{
+    bool hasSelectedCategory = Model.CategoryId.HasValue && !string.IsNullOrWhiteSpace(Model.SelectedCategoryName);
+    ViewData["Title"] = hasSelectedCategory
+        ? $"{Model.SelectedCategoryName} — Catalog"
+        : "Shop Essentials";
+
+    string pageHeading = hasSelectedCategory
+        ? Model.SelectedCategoryName!
+        : "All Essentials";
+
+    string? sortRouteValue = string.Equals(Model.Sort, "newest", StringComparison.OrdinalIgnoreCase)
+        ? null
+        : Model.Sort;
+
+    bool hasSearch = !string.IsNullOrWhiteSpace(Model.SearchQuery);
+    bool hasCategory = Model.CategoryId.HasValue;
+    string categoryChipLabel = hasSelectedCategory
+        ? Model.SelectedCategoryName!
+        : $"Category #{Model.CategoryId}";
+
+    var sortOptions = new List<SelectListItem>
+    {
+        new("Newest", "newest", string.Equals(Model.Sort, "newest", StringComparison.OrdinalIgnoreCase)),
+        new("Price: Low to High", "price_asc", string.Equals(Model.Sort, "price_asc", StringComparison.OrdinalIgnoreCase)),
+        new("Price: High to Low", "price_desc", string.Equals(Model.Sort, "price_desc", StringComparison.OrdinalIgnoreCase)),
+        new("Name: A–Z", "name_asc", string.Equals(Model.Sort, "name_asc", StringComparison.OrdinalIgnoreCase))
+    };
+}
+
+<section class="mh-catalog-header mh-fade-up mb-4" aria-labelledby="mh-catalog-title">
+    <nav aria-label="Breadcrumb" class="mb-2">
+        <ol class="breadcrumb mh-breadcrumb mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Home</a>
+            </li>
+            @if (hasSelectedCategory)
+            {
+                <li class="breadcrumb-item">
+                    <a asp-controller="Products" asp-action="Index">Catalog</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">@Model.SelectedCategoryName</li>
+            }
+            else
+            {
+                <li class="breadcrumb-item active" aria-current="page">Catalog</li>
+            }
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-2">
+        <div>
+            <h1 id="mh-catalog-title" class="mh-catalog-title mb-1">@pageHeading</h1>
+            <p class="mh-catalog-summary text-muted mb-0">
+                @if (Model.Pagination.TotalItems > 0)
+                {
+                    var noun = Model.Pagination.TotalItems == 1 ? "essential" : "essentials";
+                    <span>Showing @Model.Pagination.FirstItemIndex&ndash;@Model.Pagination.LastItemIndex of @Model.Pagination.TotalItems @noun</span>
+                }
+                else
+                {
+                    <span>0 essentials found</span>
+                }
+            </p>
+        </div>
+    </div>
+
+    @if (Model.HasActiveFilters)
+    {
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3" aria-label="Active filters">
+            @if (hasSearch)
+            {
+                <a asp-controller="Products"
+                   asp-action="Index"
+                   asp-route-categoryId="@Model.CategoryId"
+                   asp-route-sort="@sortRouteValue"
+                   class="mh-filter-chip"
+                   aria-label="Remove search filter @Model.SearchQuery">
+                    <span>Search: &ldquo;@Model.SearchQuery&rdquo;</span>
+                    <span class="mh-filter-chip-close" aria-hidden="true">&times;</span>
+                </a>
+            }
+
+            @if (hasCategory)
+            {
+                <a asp-controller="Products"
+                   asp-action="Index"
+                   asp-route-searchQuery="@Model.SearchQuery"
+                   asp-route-sort="@sortRouteValue"
+                   class="mh-filter-chip"
+                   aria-label="Remove category filter @categoryChipLabel">
+                    <span>Category: @categoryChipLabel</span>
+                    <span class="mh-filter-chip-close" aria-hidden="true">&times;</span>
+                </a>
+            }
+
+            @if (hasSearch && hasCategory)
+            {
+                <a asp-controller="Products"
+                   asp-action="Index"
+                   asp-route-sort="@sortRouteValue"
+                   class="mh-filter-clear-all ms-1">
+                    Clear all
+                </a>
+            }
+        </div>
+    }
+</section>
+
+<section class="mh-catalog-toolbar mh-fade-up mb-4" aria-label="Filter and sort products">
+    <form asp-controller="Products" asp-action="Index" method="get" class="row g-3 align-items-center">
+        @if (hasCategory)
+        {
+            <input type="hidden" name="categoryId" value="@Model.CategoryId!.Value" />
+        }
+
+        <div class="col-12 col-md-8 col-lg-9">
+            <div class="input-group mh-catalog-search-group">
+                <span class="input-group-text mh-catalog-search-icon" aria-hidden="true">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="search"
+                       name="searchQuery"
+                       value="@Model.SearchQuery"
+                       maxlength="100"
+                       class="form-control mh-catalog-search-input"
+                       placeholder="Search rice, oil, soap, tea..."
+                       aria-label="Search catalog products" />
+                @if (hasSearch)
+                {
+                    <a asp-controller="Products"
+                       asp-action="Index"
+                       asp-route-categoryId="@Model.CategoryId"
+                       asp-route-sort="@sortRouteValue"
+                       class="btn mh-catalog-search-clear"
+                       title="Clear search"
+                       aria-label="Clear search query">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </a>
+                }
+                <button type="submit" class="btn btn-mh-primary px-3 mh-catalog-search-btn">
+                    Search
+                </button>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4 col-lg-3">
+            <div class="d-flex align-items-center gap-2">
+                <label for="mh-catalog-sort" class="mh-catalog-sort-label text-nowrap mb-0">Sort</label>
+                <select id="mh-catalog-sort"
+                        name="sort"
+                        asp-items="sortOptions"
+                        class="form-select mh-catalog-sort-select"
+                        data-auto-submit="true"
+                        aria-label="Sort products">
+                </select>
+            </div>
+        </div>
+    </form>
+
+    <div class="mh-catalog-divider my-3"></div>
+
+    <div class="mh-pill-strip" role="navigation" aria-label="Filter by category">
+        <a asp-controller="Products"
+           asp-action="Index"
+           asp-route-searchQuery="@Model.SearchQuery"
+           asp-route-sort="@sortRouteValue"
+           class="mh-pill @(hasCategory ? string.Empty : "is-active")"
+           aria-current="@(hasCategory ? null : "true")">
+            All
+        </a>
+
+        @foreach (var category in Model.Categories)
+        {
+            bool isSelected = Model.CategoryId == category.Id;
+            <a asp-controller="Products"
+               asp-action="Index"
+               asp-route-categoryId="@category.Id"
+               asp-route-searchQuery="@Model.SearchQuery"
+               asp-route-sort="@sortRouteValue"
+               class="mh-pill @(isSelected ? "is-active" : string.Empty)"
+               aria-current="@(isSelected ? "true" : null)">
+                @category.Name
+            </a>
+        }
+    </div>
+</section>
+
+<section class="mh-fade-up mh-fade-up-delay" aria-label="Product catalog results">
+    @if (Model.Products.Any())
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
+            @foreach (var product in Model.Products)
+            {
+                <div class="col">
+                    <partial name="_ProductCard" model="product" />
+                </div>
+            }
+        </div>
+
+        @if (Model.Pagination.TotalPages > 1)
+        {
+            <div class="mt-5 pt-2">
+                <partial name="_Pagination" model="Model.Pagination" />
+            </div>
+        }
+    }
+    else
+    {
+        <div class="mh-catalog-empty text-center p-4 p-md-5 my-2">
+            <div class="mh-catalog-empty-icon mx-auto mb-3">
+                <i class="bi bi-search" aria-hidden="true"></i>
+            </div>
+            <h2 class="h4 fw-bold mb-2">No products found</h2>
+            <p class="text-muted mx-auto mb-4" style="max-width: 44ch;">
+                @if (hasSearch && hasCategory)
+                {
+                    <span>We couldn&rsquo;t find any essentials matching &ldquo;@Model.SearchQuery&rdquo; in @categoryChipLabel.</span>
+                }
+                else if (hasSearch)
+                {
+                    <span>We couldn&rsquo;t find any essentials matching &ldquo;@Model.SearchQuery&rdquo;. Try another keyword or browse all categories.</span>
+                }
+                else if (hasCategory)
+                {
+                    <span>There are currently no active essentials in @categoryChipLabel.</span>
+                }
+                else
+                {
+                    <span>No products are currently available in the catalog.</span>
+                }
+            </p>
+            @if (Model.HasActiveFilters)
+            {
+                <a asp-controller="Products" asp-action="Index" class="btn btn-mh-primary px-4">
+                    Clear filters
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Home" asp-action="Index" class="btn btn-mh-primary px-4">
+                    Back to Home
+                </a>
+            }
+        </div>
+    }
+</section>

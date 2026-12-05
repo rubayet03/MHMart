@@ -19,4 +19,18 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, 5000);
     });
+
+    const autoSubmitSelects = document.querySelectorAll('select[data-auto-submit="true"]');
+    autoSubmitSelects.forEach((selectEl) => {
+        selectEl.addEventListener('change', () => {
+            const parentForm = selectEl.closest('form');
+            if (parentForm) {
+                if (typeof parentForm.requestSubmit === 'function') {
+                    parentForm.requestSubmit();
+                } else {
+                    parentForm.submit();
+                }
+            }
+        });
+    });
 });
