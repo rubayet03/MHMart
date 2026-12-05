@@ -1,0 +1,162 @@
+@model MHMart.ViewModels.NavbarViewModel
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var identityName = User.Identity?.Name;
+    var shortName = !string.IsNullOrWhiteSpace(identityName)
+        ? (identityName.Contains('@') ? identityName.Split('@')[0] : identityName)
+        : "Account";
+    var cartBadgeClass = Model.CartItemCount > 0 ? "mh-cart-badge has-items" : "mh-cart-badge";
+}
+
+<nav id="mh-navbar" class="navbar navbar-expand-lg mh-navbar" aria-label="Primary navigation">
+    <div class="container">
+        <a class="navbar-brand mh-brand d-inline-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+            <span class="mh-brand-mark" aria-hidden="true"></span>
+            <span class="mh-brand-text">MHMart</span>
+        </a>
+
+        <div class="d-flex align-items-center gap-2 d-lg-none">
+            <a href="/Cart" class="mh-cart-link" aria-label="Shopping cart, @Model.CartItemCount items">
+                <i class="bi bi-bag" aria-hidden="true"></i>
+                <span class="@cartBadgeClass">@Model.CartItemCount</span>
+            </a>
+            <button class="navbar-toggler mh-navbar-toggler"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#mhNavbarContent"
+                    aria-controls="mhNavbarContent"
+                    aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
+
+        <div class="collapse navbar-collapse" id="mhNavbarContent">
+            <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-3 gap-lg-3 flex-grow-1 mt-3 mt-lg-0 ms-lg-4">
+                <div class="dropdown">
+                    <button class="btn mh-nav-dropdown-btn dropdown-toggle w-100 w-lg-auto d-inline-flex align-items-center justify-content-between justify-content-lg-start gap-2"
+                            type="button"
+                            id="mhCategoriesDropdown"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false">
+                        <span class="d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-grid" aria-hidden="true"></i>
+                            <span>Categories</span>
+                        </span>
+                    </button>
+                    <ul class="dropdown-menu mh-dropdown-menu" aria-labelledby="mhCategoriesDropdown">
+                        <li>
+                            <a class="dropdown-item fw-semibold" href="/Products">
+                                <i class="bi bi-collection me-2 text-muted" aria-hidden="true"></i>All Products
+                            </a>
+                        </li>
+                        @if (Model.Categories.Count > 0)
+                        {
+                            <li><hr class="dropdown-divider" /></li>
+                            @foreach (var cat in Model.Categories)
+                            {
+                                <li>
+                                    <a class="dropdown-item" href="/Products?categoryId=@cat.Id">@cat.Name</a>
+                                </li>
+                            }
+                        }
+                    </ul>
+                </div>
+
+                <form method="get" action="/Products" class="mh-search-form flex-grow-1" role="search">
+                    <div class="input-group mh-search-group">
+                        <input type="search"
+                               name="searchQuery"
+                               value="@Model.SearchQuery"
+                               maxlength="100"
+                               class="form-control mh-search-input"
+                               placeholder="Search everyday essentials..."
+                               aria-label="Search products" />
+                        <button type="submit" class="btn mh-search-submit" aria-label="Submit search">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <ul class="navbar-nav align-items-stretch align-items-lg-center gap-2 ms-lg-auto mb-2 mb-lg-0">
+                    <li class="nav-item d-none d-lg-block">
+                        <a href="/Cart" class="mh-cart-link" aria-label="Shopping cart, @Model.CartItemCount items">
+                            <i class="bi bi-bag" aria-hidden="true"></i>
+                            <span class="d-none d-xl-inline">Cart</span>
+                            <span class="@cartBadgeClass">@Model.CartItemCount</span>
+                        </a>
+                    </li>
+
+                    @if (isAuthenticated)
+                    {
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a href="/Admin" class="mh-admin-pill">
+                                    <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                                    <span>Admin</span>
+                                </a>
+                            </li>
+                        }
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link mh-account-toggle dropdown-toggle d-inline-flex align-items-center gap-2"
+                               href="#"
+                               id="mhAccountDropdown"
+                               role="button"
+                               data-bs-toggle="dropdown"
+                               aria-expanded="false">
+                                <i class="bi bi-person-circle" aria-hidden="true"></i>
+                                <span class="text-truncate mh-account-label">@shortName</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end mh-dropdown-menu" aria-labelledby="mhAccountDropdown">
+                                @if (!string.IsNullOrWhiteSpace(identityName))
+                                {
+                                    <li>
+                                        <div class="dropdown-header text-truncate mh-dropdown-user" title="@identityName">
+                                            @identityName
+                                        </div>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                }
+                                <li>
+                                    <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">
+                                        <i class="bi bi-person me-2 text-muted" aria-hidden="true"></i>Profile
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="OrderHistory">
+                                        <i class="bi bi-receipt me-2 text-muted" aria-hidden="true"></i>My Orders
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item text-danger d-flex align-items-center gap-2">
+                                            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                                            <span>Logout</span>
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="btn btn-mh-outline btn-sm px-3 py-2 w-100 w-lg-auto text-center" asp-area="" asp-controller="Account" asp-action="Login">
+                                Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-mh-primary btn-sm px-3 py-2 w-100 w-lg-auto text-center" asp-area="" asp-controller="Account" asp-action="Register">
+                                Register
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</nav>
