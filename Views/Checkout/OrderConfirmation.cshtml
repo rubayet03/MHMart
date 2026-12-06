@@ -1,0 +1,144 @@
+@using MHMart.Models.Enums
+@model MHMart.ViewModels.OrderConfirmationViewModel
+@{
+    ViewData["Title"] = $"Order Confirmed — {Model.FormattedOrderId}";
+
+    var badgeClass = Model.Status switch
+    {
+        OrderStatus.Pending => "badge bg-secondary",
+        OrderStatus.Processing => "badge bg-primary",
+        OrderStatus.Shipped => "badge bg-warning text-dark",
+        OrderStatus.Delivered => "badge bg-success",
+        OrderStatus.Cancelled => "badge bg-danger",
+        _ => "badge bg-secondary"
+    };
+
+    var deliveryZoneLabel = Model.DeliveryZone switch
+    {
+        DeliveryZone.InsideDhaka => "Inside Dhaka",
+        DeliveryZone.OutsideDhaka => "Outside Dhaka",
+        _ => Model.DeliveryZone.ToString()
+    };
+
+    var paymentMethodLabel = Model.PaymentMethod == "CashOnDelivery"
+        ? "Cash on Delivery"
+        : Model.PaymentMethod;
+}
+
+<section class="mh-fade-up mh-receipt-shell py-2" aria-labelledby="mh-order-confirmed-heading">
+    <div class="mh-receipt-card p-4 p-md-5 mb-4">
+        <div class="text-center mb-4">
+            <div class="mh-receipt-check mx-auto mb-3" aria-hidden="true">
+                <i class="bi bi-check-lg"></i>
+            </div>
+            <h1 id="mh-order-confirmed-heading" class="mh-catalog-title mb-2">Order Confirmed</h1>
+            <p class="text-muted mb-0">
+                Thank you for shopping with MHMart. Your Cash on Delivery order has been received.
+            </p>
+        </div>
+
+        <div class="mh-receipt-meta p-3 p-sm-4 mb-4">
+            <div class="row g-3 text-start text-sm-center">
+                <div class="col-12 col-sm-4">
+                    <div class="mh-receipt-meta-label">Order ID</div>
+                    <div class="mh-receipt-meta-value price-bdt fw-bold">@Model.FormattedOrderId</div>
+                </div>
+                <div class="col-12 col-sm-4">
+                    <div class="mh-receipt-meta-label">Order Date (BDT)</div>
+                    <div class="mh-receipt-meta-value">@Model.OrderDateBdt.ToString("dd MMM yyyy, hh:mm tt")</div>
+                </div>
+                <div class="col-12 col-sm-4">
+                    <div class="mh-receipt-meta-label">Status</div>
+                    <div class="mt-1">
+                        <span class="@badgeClass">@Model.Status</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6">
+                <div class="mh-receipt-info-box p-3 p-sm-4 h-100">
+                    <h2 class="h6 fw-bold text-uppercase mh-receipt-section-title mb-3">Shipping Address</h2>
+                    <div class="fw-semibold text-dark mb-1">@Model.ShippingName</div>
+                    <div class="small text-muted mb-2">
+                        <i class="bi bi-telephone me-1" aria-hidden="true"></i>
+                        <span class="price-bdt fw-normal text-dark">@Model.ShippingPhone</span>
+                    </div>
+                    <p class="small text-muted mb-0">@Model.ShippingAddress</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="mh-receipt-info-box p-3 p-sm-4 h-100">
+                    <h2 class="h6 fw-bold text-uppercase mh-receipt-section-title mb-3">Delivery &amp; Payment</h2>
+                    <dl class="row mb-0 small">
+                        <dt class="col-5 text-muted fw-normal mb-2">Delivery Zone</dt>
+                        <dd class="col-7 text-dark fw-semibold mb-2 text-end">@deliveryZoneLabel</dd>
+
+                        <dt class="col-5 text-muted fw-normal mb-0">Payment Method</dt>
+                        <dd class="col-7 text-dark fw-semibold mb-0 text-end">@paymentMethodLabel</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <h2 class="h6 fw-bold text-uppercase mh-receipt-section-title mb-3">Order Items</h2>
+            <div class="table-responsive mh-receipt-table-wrap">
+                <table class="table mh-receipt-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col" class="text-end">Unit Price</th>
+                            <th scope="col" class="text-center">Qty</th>
+                            <th scope="col" class="text-end">Line Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="fw-medium text-dark">@item.ProductName</td>
+                                <td class="text-end price-bdt fw-normal text-muted">৳ @item.UnitPrice.ToString("N2")</td>
+                                <td class="text-center price-bdt fw-normal">@item.Quantity</td>
+                                <td class="text-end price-bdt text-dark">৳ @item.LineTotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end">
+            <div class="mh-receipt-totals">
+                <div class="d-flex align-items-center justify-content-between py-1">
+                    <span class="text-muted small">Subtotal</span>
+                    <span class="price-bdt text-dark">৳ @Model.SubTotal.ToString("N2")</span>
+                </div>
+                <div class="d-flex align-items-center justify-content-between py-1">
+                    <span class="text-muted small">Delivery Fee</span>
+                    <span class="price-bdt text-dark">৳ @Model.DeliveryFee.ToString("N2")</span>
+                </div>
+                <hr class="my-2 mh-checkout-divider" />
+                <div class="d-flex align-items-center justify-content-between pt-1">
+                    <span class="fw-bold text-dark">Grand Total</span>
+                    <span class="price-bdt fs-5 fw-bold text-dark">৳ @Model.GrandTotal.ToString("N2")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-center gap-3">
+        <a asp-controller="Account"
+           asp-action="OrderHistory"
+           class="btn btn-mh-primary px-4 py-2 text-center">
+            View My Orders
+        </a>
+        <a asp-controller="Products"
+           asp-action="Index"
+           class="btn btn-mh-outline px-4 py-2 text-center">
+            Continue Shopping
+        </a>
+    </div>
+</section>

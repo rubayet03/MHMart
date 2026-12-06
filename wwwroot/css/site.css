@@ -1708,6 +1708,95 @@ a:hover {
   color: var(--mh-accent);
 }
 
+/* Order Confirmation Receipt */
+.mh-receipt-shell {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.mh-receipt-card {
+  background-color: var(--mh-surface);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-lg);
+}
+
+.mh-receipt-check {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--mh-accent-soft);
+  color: var(--mh-accent);
+  border: 1px solid rgba(27, 94, 75, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+}
+
+.mh-receipt-meta {
+  background-color: var(--mh-canvas);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-md);
+}
+
+.mh-receipt-meta-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mh-ink-muted);
+}
+
+.mh-receipt-meta-value {
+  font-size: 0.98rem;
+  color: var(--mh-ink);
+  margin-top: 0.2rem;
+}
+
+.mh-receipt-info-box {
+  background-color: var(--mh-surface);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-md);
+}
+
+.mh-receipt-section-title {
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  color: var(--mh-ink-muted);
+}
+
+.mh-receipt-table-wrap {
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-md);
+  overflow-x: auto;
+}
+
+.mh-receipt-table thead th {
+  background-color: var(--mh-canvas);
+  color: var(--mh-ink-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--mh-border);
+  padding: 0.75rem 1rem;
+}
+
+.mh-receipt-table tbody td {
+  border-color: var(--mh-border);
+  padding: 0.85rem 1rem;
+}
+
+.mh-receipt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.mh-receipt-totals {
+  width: 100%;
+  max-width: 280px;
+}
+
+
 
 
 
