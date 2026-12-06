@@ -1,0 +1,216 @@
+@model MHMart.ViewModels.CartViewModel
+@{
+    ViewData["Title"] = "Shopping Cart";
+    string itemCountLabel = Model.TotalItems == 1 ? "1 item" : $"{Model.TotalItems} items";
+}
+
+<section class="mh-fade-up mb-4" aria-label="Breadcrumb">
+    <nav aria-label="Breadcrumb">
+        <ol class="breadcrumb mh-breadcrumb mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Home</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                Shopping Cart
+            </li>
+        </ol>
+    </nav>
+</section>
+
+@if (Model.IsEmpty)
+{
+    <section class="mh-fade-up mh-cart-empty p-4 p-md-5 text-center mx-auto" style="max-width: 560px;" aria-labelledby="mh-empty-cart-heading">
+        <div class="mh-cart-empty-icon mx-auto mb-3">
+            <i class="bi bi-bag" aria-hidden="true"></i>
+        </div>
+        <h1 id="mh-empty-cart-heading" class="h4 fw-bold mb-2">Your cart is empty</h1>
+        <p class="text-muted mb-4">
+            Looks like you haven&apos;t added any everyday essentials yet. Explore our fresh staples and household picks.
+        </p>
+        <a asp-controller="Products" asp-action="Index" class="btn btn-mh-primary px-4 py-2 d-inline-flex align-items-center gap-2">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Continue Shopping</span>
+        </a>
+    </section>
+}
+else
+{
+    <section class="mh-fade-up" aria-labelledby="mh-cart-heading">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+            <div>
+                <h1 id="mh-cart-heading" class="mh-catalog-title mb-1">Shopping Cart</h1>
+                <p class="text-muted mh-catalog-summary mb-0">@itemCountLabel in your bag</p>
+            </div>
+
+            <form asp-controller="Cart"
+                  asp-action="Clear"
+                  method="post"
+                  data-confirm="Clear all items from your cart?"
+                  class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm mh-cart-clear-btn d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                    <span>Clear Cart</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="row g-4 align-items-start">
+            <div class="col-12 col-lg-8">
+                <div class="mh-cart-list">
+                    @foreach (var item in Model.Items)
+                    {
+                        string imgSrc = string.IsNullOrWhiteSpace(item.ImageUrl)
+                            ? "/images/products/placeholder.jpg"
+                            : item.ImageUrl;
+                        bool isLowStock = item.StockQuantity > 0 && item.StockQuantity <= Model.LowStockThreshold;
+
+                        <article class="mh-cart-item p-3 p-sm-4">
+                            <div class="mh-cart-item-grid">
+                                <a asp-controller="Products"
+                                   asp-action="Details"
+                                   asp-route-id="@item.ProductId"
+                                   class="mh-cart-thumb mh-img-zoom d-block"
+                                   aria-label="View @item.ProductName">
+                                    <img src="@imgSrc"
+                                         alt="@item.ProductName"
+                                         loading="lazy"
+                                         onerror="this.onerror=null;this.src='/images/products/placeholder.jpg';" />
+                                </a>
+
+                                <div class="mh-cart-item-info min-w-0">
+                                    @if (!string.IsNullOrWhiteSpace(item.CategoryName))
+                                    {
+                                        <div class="mh-product-category mb-1">@item.CategoryName</div>
+                                    }
+
+                                    <a asp-controller="Products"
+                                       asp-action="Details"
+                                       asp-route-id="@item.ProductId"
+                                       class="mh-cart-item-title d-inline-block mb-1">
+                                        @item.ProductName
+                                    </a>
+
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                        <span class="price-bdt small text-muted">৳ @item.UnitPrice.ToString("N2") each</span>
+
+                                        @if (isLowStock)
+                                        {
+                                            <span class="mh-badge-warning">
+                                                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                                                <span>Only @item.StockQuantity left</span>
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="mh-cart-item-actions">
+                                    <form asp-controller="Cart"
+                                          asp-action="UpdateQuantity"
+                                          method="post"
+                                          data-cart-qty-form
+                                          class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="productId" value="@item.ProductId" />
+
+                                        <div class="mh-qty-stepper">
+                                            <button type="button"
+                                                    class="mh-qty-btn"
+                                                    data-cart-qty-dec
+                                                    aria-label="Decrease quantity for @item.ProductName"
+                                                    disabled="@(item.Quantity <= 1 ? "disabled" : null)">
+                                                &minus;
+                                            </button>
+                                            <input type="number"
+                                                   name="quantity"
+                                                   min="1"
+                                                   max="@item.StockQuantity"
+                                                   value="@item.Quantity"
+                                                   inputmode="numeric"
+                                                   class="mh-qty-input"
+                                                   data-cart-qty-input
+                                                   aria-label="Quantity for @item.ProductName" />
+                                            <button type="button"
+                                                    class="mh-qty-btn"
+                                                    data-cart-qty-inc
+                                                    aria-label="Increase quantity for @item.ProductName"
+                                                    disabled="@(item.Quantity >= item.StockQuantity ? "disabled" : null)">
+                                                +
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                    <div class="mh-cart-line-total text-end">
+                                        <div class="price-bdt fw-bold text-dark">৳ @item.LineTotal.ToString("N2")</div>
+                                    </div>
+
+                                    <form asp-controller="Cart"
+                                          asp-action="RemoveFromCart"
+                                          method="post"
+                                          class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="productId" value="@item.ProductId" />
+                                        <button type="submit"
+                                                class="mh-cart-remove-btn"
+                                                aria-label="Remove @item.ProductName"
+                                                title="Remove item">
+                                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-4">
+                <aside class="mh-cart-summary p-4" aria-label="Order summary">
+                    <h2 class="h5 fw-bold mb-3">Order Summary</h2>
+
+                    <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                        <span class="text-muted small">Items (@Model.TotalItems)</span>
+                        <span class="price-bdt text-dark">৳ @Model.SubTotal.ToString("N2")</span>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between pt-3 pb-3">
+                        <span class="fw-semibold text-dark">Subtotal</span>
+                        <span class="price-bdt fs-5 fw-bold text-dark">৳ @Model.SubTotal.ToString("N2")</span>
+                    </div>
+
+                    <div class="mh-cart-delivery-note p-3 mb-4">
+                        <div class="d-flex align-items-start gap-2 mb-2">
+                            <i class="bi bi-truck text-success mt-1 flex-shrink-0" aria-hidden="true"></i>
+                            <div class="small">
+                                <div class="fw-semibold text-dark">Delivery fees calculated at checkout</div>
+                                <div class="text-muted mt-1">
+                                    Inside Dhaka: <span class="price-bdt text-dark">৳ @Model.InsideDhakaFee.ToString("N0")</span>
+                                    &middot;
+                                    Outside Dhaka: <span class="price-bdt text-dark">৳ @Model.OutsideDhakaFee.ToString("N0")</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 pt-2 border-top small text-muted">
+                            <i class="bi bi-cash-coin flex-shrink-0" aria-hidden="true"></i>
+                            <span>Cash on Delivery available nationwide</span>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <a asp-controller="Checkout"
+                           asp-action="Index"
+                           class="btn btn-mh-primary btn-lg d-inline-flex align-items-center justify-content-center gap-2">
+                            <span>Proceed to Checkout</span>
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
+                        <a asp-controller="Products"
+                           asp-action="Index"
+                           class="btn btn-mh-outline py-2 text-center">
+                            Continue Shopping
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </section>
+}
