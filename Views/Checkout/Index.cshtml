@@ -1,0 +1,242 @@
+@using System.Globalization
+@using MHMart.Models.Enums
+@model MHMart.ViewModels.CheckoutViewModel
+@{
+    ViewData["Title"] = "Checkout";
+    string itemCountLabel = Model.TotalItems == 1 ? "1 item" : $"{Model.TotalItems} items";
+    bool isInsideDhaka = Model.DeliveryZone != DeliveryZone.OutsideDhaka;
+}
+
+<section class="mh-fade-up mb-4" aria-label="Breadcrumb">
+    <nav aria-label="Breadcrumb">
+        <ol class="breadcrumb mh-breadcrumb mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Home</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-controller="Cart" asp-action="Index">Shopping Cart</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                Checkout
+            </li>
+        </ol>
+    </nav>
+</section>
+
+<section class="mh-fade-up" aria-labelledby="mh-checkout-heading">
+    <div class="mb-4">
+        <h1 id="mh-checkout-heading" class="mh-catalog-title mb-1">Checkout</h1>
+        <p class="text-muted mh-catalog-summary mb-0">
+            Review your details and confirm your Cash on Delivery order.
+        </p>
+    </div>
+
+    <form asp-controller="Checkout" asp-action="Index" method="post" data-checkout-form>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4" role="alert"></div>
+
+        <div class="row g-4 align-items-start">
+            <div class="col-12 col-lg-7">
+                <div class="mh-checkout-card p-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="mh-checkout-step">1</span>
+                        <h2 class="h5 fw-bold mb-0">Shipping Details</h2>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ShippingName" class="form-label fw-medium"></label>
+                        <input asp-for="ShippingName"
+                               class="form-control"
+                               autocomplete="name"
+                               placeholder="Enter recipient's full name" />
+                        <span asp-validation-for="ShippingName" class="text-danger small d-block mt-1"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ShippingPhone" class="form-label fw-medium"></label>
+                        <input asp-for="ShippingPhone"
+                               class="form-control"
+                               autocomplete="tel"
+                               inputmode="tel"
+                               placeholder="01712345678" />
+                        <div class="form-text">
+                            Enter a valid Bangladeshi mobile number (e.g., 01712345678 or +8801712345678).
+                        </div>
+                        <span asp-validation-for="ShippingPhone" class="text-danger small d-block mt-1"></span>
+                    </div>
+
+                    <div class="mb-0">
+                        <label asp-for="ShippingAddress" class="form-label fw-medium"></label>
+                        <textarea asp-for="ShippingAddress"
+                                  class="form-control"
+                                  rows="3"
+                                  autocomplete="street-address"
+                                  placeholder="House/Flat no., Road, Block/Sector, Area, City"></textarea>
+                        <span asp-validation-for="ShippingAddress" class="text-danger small d-block mt-1"></span>
+                    </div>
+                </div>
+
+                <div class="mh-checkout-card p-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="mh-checkout-step">2</span>
+                        <h2 class="h5 fw-bold mb-0">Delivery Zone</h2>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="zone-inside-dhaka"
+                                   class="mh-zone-card p-3 h-100 @(isInsideDhaka ? "is-selected" : string.Empty)">
+                                <div class="d-flex align-items-start gap-2">
+                                    <input type="radio"
+                                           asp-for="DeliveryZone"
+                                           id="zone-inside-dhaka"
+                                           value="@DeliveryZone.InsideDhaka"
+                                           class="form-check-input mt-1 flex-shrink-0" />
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex align-items-center justify-content-between gap-2">
+                                            <span class="fw-semibold text-dark">Inside Dhaka</span>
+                                            <span class="price-bdt text-dark">৳ @Model.InsideDhakaFee.ToString("N2")</span>
+                                        </div>
+                                        <p class="small text-muted mb-0 mt-1">
+                                            Standard Dhaka metro delivery
+                                        </p>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="col-12 col-sm-6">
+                            <label for="zone-outside-dhaka"
+                                   class="mh-zone-card p-3 h-100 @(!isInsideDhaka ? "is-selected" : string.Empty)">
+                                <div class="d-flex align-items-start gap-2">
+                                    <input type="radio"
+                                           asp-for="DeliveryZone"
+                                           id="zone-outside-dhaka"
+                                           value="@DeliveryZone.OutsideDhaka"
+                                           class="form-check-input mt-1 flex-shrink-0" />
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex align-items-center justify-content-between gap-2">
+                                            <span class="fw-semibold text-dark">Outside Dhaka</span>
+                                            <span class="price-bdt text-dark">৳ @Model.OutsideDhakaFee.ToString("N2")</span>
+                                        </div>
+                                        <p class="small text-muted mb-0 mt-1">
+                                            Nationwide courier delivery
+                                        </p>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <span asp-validation-for="DeliveryZone" class="text-danger small d-block mt-2"></span>
+                </div>
+
+                <div class="mh-checkout-card p-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="mh-checkout-step">3</span>
+                        <h2 class="h5 fw-bold mb-0">Payment Method</h2>
+                    </div>
+
+                    <div class="mh-checkout-cod-box p-3 d-flex align-items-start gap-3">
+                        <div class="mh-checkout-cod-icon flex-shrink-0" aria-hidden="true">
+                            <i class="bi bi-cash-coin"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-dark">Cash on Delivery</div>
+                            <p class="small text-muted mb-0 mt-1">
+                                Pay in cash upon delivery. No advance payment required.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <aside class="mh-checkout-summary p-4"
+                       aria-label="Order summary"
+                       data-checkout-summary
+                       data-subtotal="@Model.SubTotal.ToString(CultureInfo.InvariantCulture)"
+                       data-fee-inside="@Model.InsideDhakaFee.ToString(CultureInfo.InvariantCulture)"
+                       data-fee-outside="@Model.OutsideDhakaFee.ToString(CultureInfo.InvariantCulture)">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h2 class="h5 fw-bold mb-0">Order Summary</h2>
+                        <span class="small text-muted">@itemCountLabel</span>
+                    </div>
+
+                    <div class="mh-checkout-items mb-3">
+                        @foreach (var item in Model.Items)
+                        {
+                            string imgSrc = string.IsNullOrWhiteSpace(item.ImageUrl)
+                                ? "/images/products/placeholder.jpg"
+                                : item.ImageUrl;
+
+                            <div class="mh-checkout-item-row py-2">
+                                <div class="mh-checkout-item-thumb flex-shrink-0">
+                                    <img src="@imgSrc"
+                                         alt="@item.ProductName"
+                                         loading="lazy"
+                                         onerror="this.onerror=null;this.src='/images/products/placeholder.jpg';" />
+                                </div>
+
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="mh-checkout-item-name text-truncate">@item.ProductName</div>
+                                    <div class="small text-muted">
+                                        @item.Quantity &times; <span class="price-bdt fw-normal">৳ @item.UnitPrice.ToString("N2")</span>
+                                    </div>
+                                </div>
+
+                                <div class="price-bdt text-dark text-end flex-shrink-0">
+                                    ৳ @item.LineTotal.ToString("N2")
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mh-checkout-totals pt-3">
+                        <div class="d-flex align-items-center justify-content-between py-1">
+                            <span class="text-muted small">Subtotal (@itemCountLabel)</span>
+                            <span class="price-bdt text-dark">৳ @Model.SubTotal.ToString("N2")</span>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between py-1">
+                            <span class="text-muted small">Delivery Fee</span>
+                            <span class="price-bdt text-dark" data-checkout-delivery-fee>
+                                ৳ @Model.SelectedDeliveryFee.ToString("N2")
+                            </span>
+                        </div>
+
+                        <hr class="my-3 mh-checkout-divider" />
+
+                        <div class="d-flex align-items-center justify-content-between mb-4">
+                            <span class="fw-bold text-dark">Grand Total</span>
+                            <span class="price-bdt fs-5 fw-bold text-dark" data-checkout-grand-total>
+                                ৳ @Model.GrandTotal.ToString("N2")
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit"
+                                class="btn btn-mh-primary btn-lg"
+                                data-checkout-submit>
+                            Place Order (Cash on Delivery)
+                        </button>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <a asp-controller="Cart"
+                           asp-action="Index"
+                           class="mh-checkout-back-link small d-inline-flex align-items-center gap-1">
+                            <span aria-hidden="true">&larr;</span>
+                            <span>Back to Cart</span>
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -419,4 +419,87 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     });
+
+    const checkoutSummary = document.querySelector('[data-checkout-summary]');
+    if (checkoutSummary) {
+        const deliveryFeeEl = checkoutSummary.querySelector('[data-checkout-delivery-fee]');
+        const grandTotalEl = checkoutSummary.querySelector('[data-checkout-grand-total]');
+        const zoneRadios = document.querySelectorAll('input[name="DeliveryZone"]');
+
+        const subtotal = Number.parseFloat(checkoutSummary.dataset.subtotal || '0') || 0;
+        const feeInside = Number.parseFloat(checkoutSummary.dataset.feeInside || '0') || 0;
+        const feeOutside = Number.parseFloat(checkoutSummary.dataset.feeOutside || '0') || 0;
+
+        const formatCheckoutBdt = (amount) =>
+            '৳ ' + amount.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+        const syncCheckoutTotals = () => {
+            const checkedRadio = document.querySelector('input[name="DeliveryZone"]:checked');
+            const selectedFee = checkedRadio && checkedRadio.value === 'OutsideDhaka'
+                ? feeOutside
+                : feeInside;
+            const grandTotal = subtotal + selectedFee;
+
+            if (deliveryFeeEl) {
+                deliveryFeeEl.textContent = formatCheckoutBdt(selectedFee);
+            }
+            if (grandTotalEl) {
+                grandTotalEl.textContent = formatCheckoutBdt(grandTotal);
+            }
+
+            zoneRadios.forEach((radio) => {
+                const card = radio.closest('.mh-zone-card');
+                if (card) {
+                    card.classList.toggle('is-selected', radio.checked);
+                }
+            });
+        };
+
+        zoneRadios.forEach((radio) => {
+            radio.addEventListener('change', syncCheckoutTotals);
+        });
+
+        syncCheckoutTotals();
+        window.addEventListener('pageshow', syncCheckoutTotals);
+    }
+
+    const checkoutForm = document.querySelector('form[data-checkout-form]');
+    if (checkoutForm) {
+        const submitBtn = checkoutForm.querySelector('[data-checkout-submit]');
+        const defaultSubmitText = submitBtn ? submitBtn.textContent : '';
+
+        checkoutForm.addEventListener('submit', (event) => {
+            if (checkoutForm.dataset.submitting === 'true') {
+                event.preventDefault();
+                return;
+            }
+
+            if (window.jQuery && typeof window.jQuery.fn.valid === 'function') {
+                if (!window.jQuery(checkoutForm).valid()) {
+                    return;
+                }
+            } else if (typeof checkoutForm.checkValidity === 'function' && !checkoutForm.checkValidity()) {
+                return;
+            }
+
+            checkoutForm.dataset.submitting = 'true';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Placing Order...';
+            }
+        });
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                delete checkoutForm.dataset.submitting;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = defaultSubmitText;
+                }
+            }
+        });
+    }
 });
