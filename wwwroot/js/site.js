@@ -502,4 +502,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    document.addEventListener('click', (event) => {
+        const printTrigger = event.target instanceof Element
+            ? event.target.closest('[data-print-receipt]')
+            : null;
+
+        if (!printTrigger) {
+            return;
+        }
+
+        window.print();
+    });
 });

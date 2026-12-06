@@ -1796,6 +1796,98 @@ a:hover {
   max-width: 280px;
 }
 
+.mh-receipt-print-header {
+  border-bottom: 1px solid var(--mh-border);
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  header,
+  nav,
+  footer,
+  .alert,
+  .mh-toast-container,
+  .d-print-none {
+    display: none !important;
+  }
+
+  html,
+  body,
+  main {
+    background: #ffffff !important;
+    color: #111111 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: auto !important;
+  }
+
+  main > .container,
+  .mh-receipt-shell {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .mh-fade-up {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .mh-receipt-card,
+  .mh-receipt-meta,
+  .mh-receipt-info-box,
+  .mh-receipt-table-wrap,
+  .mh-receipt-table thead th {
+    background: #ffffff !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    border-color: #d4d4d4 !important;
+  }
+
+  .mh-receipt-table-wrap {
+    overflow: visible !important;
+  }
+
+  .mh-receipt-print-header,
+  .mh-receipt-table tbody td,
+  .mh-checkout-divider {
+    border-color: #d4d4d4 !important;
+    opacity: 1 !important;
+  }
+
+  .text-muted,
+  .mh-receipt-meta-label,
+  .mh-receipt-section-title,
+  .mh-receipt-table thead th {
+    color: #444444 !important;
+  }
+
+  .mh-receipt-meta-value,
+  .text-dark {
+    color: #111111 !important;
+  }
+
+  .mh-receipt-check {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #b8b8b8 !important;
+  }
+
+  .mh-receipt-meta,
+  .mh-receipt-shipping-grid,
+  .mh-receipt-info-box,
+  .mh-receipt-table tbody tr,
+  .mh-receipt-totals-wrap {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
 
 
 
