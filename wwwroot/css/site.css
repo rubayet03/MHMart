@@ -2176,6 +2176,60 @@ a:hover {
   padding: 0.9rem 1rem;
 }
 
+.mh-admin-stepper-body {
+  padding: 1.1rem 1.4rem;
+}
+
+.mh-admin-step-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mh-admin-step-dot.is-completed {
+  background-color: var(--mh-accent);
+  color: #FFFFFF;
+}
+
+.mh-admin-step-dot.is-current {
+  background-color: var(--mh-ink);
+  color: #FFFFFF;
+}
+
+.mh-admin-step-dot.is-upcoming {
+  background-color: var(--mh-surface-muted);
+  color: var(--mh-ink-muted);
+  border: 1px solid var(--mh-border);
+}
+
+.mh-admin-step-line {
+  flex: 1 1 auto;
+  border-top: 2px solid var(--mh-border);
+}
+
+.mh-admin-step-line.is-completed {
+  border-top-color: var(--mh-accent);
+}
+
+.mh-admin-order-totals-footer {
+  padding: 1.15rem 1.4rem;
+  background-color: var(--mh-canvas);
+  border-top: 1px solid var(--mh-border);
+}
+
+.mh-admin-terminal-note {
+  background-color: var(--mh-canvas);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-sm);
+  padding: 0.85rem 1rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mh-admin-nav-link,
   .mh-admin-kpi-card,

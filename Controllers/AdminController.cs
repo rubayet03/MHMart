@@ -1,3 +1,4 @@
+using MHMart.Models.Enums;
 using MHMart.Services;
 using MHMart.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -31,17 +32,20 @@ public class AdminController : Controller
     private readonly IAnalyticsService _analyticsService;
     private readonly ICategoryService _categoryService;
     private readonly IProductService _productService;
+    private readonly IOrderService _orderService;
     private readonly IConfiguration _configuration;
 
     public AdminController(
         IAnalyticsService analyticsService,
         ICategoryService categoryService,
         IProductService productService,
+        IOrderService orderService,
         IConfiguration configuration)
     {
         _analyticsService = analyticsService;
         _categoryService = categoryService;
         _productService = productService;
+        _orderService = orderService;
         _configuration = configuration;
     }
 
@@ -510,5 +514,149 @@ public class AdminController : Controller
 
         string trimmed = searchQuery.Trim();
         return trimmed.Length > 100 ? trimmed[..100] : trimmed;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Orders(OrderStatus? status, string? orderId, int page = 1)
+    {
+        OrderStatus? normalizedStatus = status.HasValue && Enum.IsDefined(status.Value)
+            ? status
+            : null;
+
+        string? normalizedOrderSearch = string.IsNullOrWhiteSpace(orderId) ? null : orderId.Trim();
+        if (normalizedOrderSearch is { Length: > 50 })
+        {
+            normalizedOrderSearch = normalizedOrderSearch[..50];
+        }
+
+        string? serviceOrderIdQuery = null;
+        if (normalizedOrderSearch is not null)
+        {
+            string candidate = normalizedOrderSearch.StartsWith("MH-", StringComparison.OrdinalIgnoreCase)
+                ? normalizedOrderSearch[3..].Trim()
+                : normalizedOrderSearch;
+
+            int parsedOrderId = int.TryParse(candidate, out int id) && id > 0 ? id : -1;
+            serviceOrderIdQuery = parsedOrderId.ToString();
+        }
+
+        page = Math.Max(1, page);
+        int pageSize = _configuration.GetValue("AdminPageSize", 15);
+
+        var pagedOrders = await _orderService.GetOrdersAsync(normalizedStatus, serviceOrderIdQuery, page);
+        if (pagedOrders.TotalPages > 0 && page > pagedOrders.TotalPages)
+        {
+            page = pagedOrders.TotalPages;
+            pagedOrders = await _orderService.GetOrdersAsync(normalizedStatus, serviceOrderIdQuery, page);
+        }
+
+        var routeValues = new Dictionary<string, string?>();
+        if (normalizedStatus.HasValue)
+        {
+            routeValues["status"] = normalizedStatus.Value.ToString();
+        }
+        if (!string.IsNullOrEmpty(normalizedOrderSearch))
+        {
+            routeValues["orderId"] = normalizedOrderSearch;
+        }
+
+        var viewModel = new AdminOrderListViewModel
+        {
+            Orders = pagedOrders.Items
+                .Select(order => new AdminOrderListItemViewModel
+                {
+                    Id = order.Id,
+                    CustomerName = !string.IsNullOrWhiteSpace(order.User?.FullName)
+                        ? order.User.FullName
+                        : order.ShippingName,
+                    OrderDateUtc6 = order.OrderDate.ToOffset(BdOffset),
+                    DeliveryZone = order.DeliveryZone,
+                    GrandTotal = order.GrandTotal,
+                    Status = order.Status
+                })
+                .ToList(),
+            SelectedStatus = normalizedStatus,
+            OrderSearch = normalizedOrderSearch,
+            TotalCount = pagedOrders.TotalCount,
+            Pagination = new PaginationViewModel
+            {
+                CurrentPage = pagedOrders.TotalPages == 0 ? 1 : page,
+                TotalPages = pagedOrders.TotalPages,
+                TotalItems = pagedOrders.TotalCount,
+                PageSize = pagedOrders.PageSize > 0 ? pagedOrders.PageSize : pageSize,
+                Action = nameof(Orders),
+                Controller = "Admin",
+                RouteValues = routeValues
+            }
+        };
+
+        return View(viewModel);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> OrderDetails(int id)
+    {
+        var order = await _orderService.GetOrderDetailsAsync(id);
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        var viewModel = new AdminOrderDetailsViewModel
+        {
+            Id = order.Id,
+            OrderDateUtc6 = order.OrderDate.ToOffset(BdOffset),
+            UpdatedAtUtc6 = order.UpdatedAt?.ToOffset(BdOffset),
+            Status = order.Status,
+            AllowedNextStatuses = OrderStatusRules.AllowedNext(order.Status),
+            CustomerName = !string.IsNullOrWhiteSpace(order.User?.FullName)
+                ? order.User.FullName
+                : order.ShippingName,
+            CustomerEmail = order.User?.Email ?? string.Empty,
+            ShippingName = order.ShippingName,
+            ShippingPhone = order.ShippingPhone,
+            ShippingAddress = order.ShippingAddress,
+            DeliveryZone = order.DeliveryZone,
+            PaymentMethod = order.PaymentMethod,
+            SubTotal = order.SubTotal,
+            DeliveryFee = order.DeliveryFee,
+            GrandTotal = order.GrandTotal,
+            Items = order.OrderItems
+                .Select(item => new AdminOrderDetailItemViewModel
+                {
+                    ProductName = item.ProductName,
+                    UnitPrice = item.UnitPrice,
+                    Quantity = item.Quantity,
+                    LineTotal = item.LineTotal
+                })
+                .ToList()
+        };
+
+        return View(viewModel);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateOrderStatus(int orderId, OrderStatus newStatus)
+    {
+        if (!Enum.IsDefined(newStatus))
+        {
+            TempData["Error"] = "Invalid order status.";
+            return RedirectToAction(nameof(OrderDetails), new { id = orderId });
+        }
+
+        var result = await _orderService.UpdateStatusAsync(orderId, newStatus);
+        if (!result.Success)
+        {
+            TempData["Error"] = result.ErrorMessage ?? "Unable to update order status.";
+        }
+        else
+        {
+            TempData["Success"] = newStatus == OrderStatus.Cancelled
+                ? $"Order MH-{orderId:D6} cancelled and stock restored."
+                : $"Order MH-{orderId:D6} updated to {newStatus}.";
+        }
+
+        return RedirectToAction(nameof(OrderDetails), new { id = orderId });
     }
 }

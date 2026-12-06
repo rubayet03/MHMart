@@ -1,0 +1,156 @@
+@using MHMart.Models.Enums
+@model MHMart.ViewModels.AdminOrderListViewModel
+@{
+    ViewData["Title"] = "Manage Orders";
+    bool hasFilters = Model.SelectedStatus.HasValue || !string.IsNullOrWhiteSpace(Model.OrderSearch);
+}
+
+<section class="mh-fade-up mh-admin-page" aria-labelledby="mh-admin-orders-title">
+    @await Html.PartialAsync("_AdminNav")
+
+    <header class="mh-admin-header mb-4">
+        <p class="mh-admin-eyebrow mb-1">Fulfillment</p>
+        <h1 id="mh-admin-orders-title" class="mh-admin-title mb-1">Orders</h1>
+        <p class="mh-admin-subtitle mb-0">
+            <strong class="price-bdt">@Model.TotalCount.ToString("N0")</strong>
+            @(Model.TotalCount == 1 ? "order" : "orders")
+            @(hasFilters ? "matching current filters" : "total across all statuses")
+        </p>
+    </header>
+
+    <div class="mh-admin-card mb-4">
+        <div class="mh-admin-search-bar">
+            <form method="get" action="/Admin/Orders" class="row g-2 align-items-center">
+                <div class="col-12 col-md-5">
+                    <div class="input-group mh-search-group">
+                        <span class="input-group-text bg-transparent border-0 text-muted pe-1">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                        </span>
+                        <input type="search"
+                               name="orderId"
+                               value="@Model.OrderSearch"
+                               maxlength="50"
+                               class="form-control mh-search-input ps-2"
+                               placeholder="Order ID (e.g. 42 or MH-000042)"
+                               aria-label="Filter by Order ID" />
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-4">
+                    <select name="status" class="form-select" aria-label="Filter by order status">
+                        <option value="">All Statuses</option>
+                        @foreach (var statusOption in Enum.GetValues<OrderStatus>())
+                        {
+                            <option value="@statusOption" selected="@(Model.SelectedStatus == statusOption)">
+                                @statusOption
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3 d-flex align-items-center gap-2">
+                    <button type="submit" class="btn btn-mh-primary px-4 flex-grow-1 flex-md-grow-0">
+                        Filter
+                    </button>
+                    @if (hasFilters)
+                    {
+                        <a href="/Admin/Orders" class="btn btn-mh-outline px-3">
+                            Clear
+                        </a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="mh-admin-card">
+        @if (Model.Orders.Count == 0)
+        {
+            <div class="mh-admin-empty text-center py-5 px-3">
+                <i class="bi bi-receipt mh-admin-state-icon mb-2 d-block" aria-hidden="true"></i>
+                @if (hasFilters)
+                {
+                    <p class="fw-medium mb-1">No orders matched your current filters.</p>
+                    <p class="text-muted small mb-3">Try a different Order ID or reset the status filter.</p>
+                    <a href="/Admin/Orders" class="btn btn-sm btn-mh-outline px-3">
+                        Clear filters
+                    </a>
+                }
+                else
+                {
+                    <p class="fw-medium mb-1">No orders have been placed yet.</p>
+                    <p class="text-muted small mb-0">Customer orders will appear here as soon as checkout completes.</p>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive mh-admin-table-wrap">
+                <table class="table mh-admin-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Order ID</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Date (UTC+6)</th>
+                            <th scope="col">Zone</th>
+                            <th scope="col" class="text-end">Grand Total</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end"><span class="visually-hidden">Action</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model.Orders)
+                        {
+                            var badgeClass = order.Status switch
+                            {
+                                OrderStatus.Pending => "mh-badge-neutral",
+                                OrderStatus.Processing => "mh-badge-info",
+                                OrderStatus.Shipped => "mh-badge-warning",
+                                OrderStatus.Delivered => "mh-badge-success",
+                                OrderStatus.Cancelled => "mh-badge-danger",
+                                _ => "mh-badge-neutral"
+                            };
+
+                            var zoneLabel = order.DeliveryZone switch
+                            {
+                                DeliveryZone.InsideDhaka => "Inside Dhaka",
+                                DeliveryZone.OutsideDhaka => "Outside Dhaka",
+                                _ => order.DeliveryZone.ToString()
+                            };
+
+                            <tr>
+                                <td class="mh-admin-order-num">@order.OrderNumber</td>
+                                <td class="fw-medium">@order.CustomerName</td>
+                                <td class="text-muted text-nowrap">
+                                    @order.OrderDateUtc6.ToString("dd MMM yyyy, hh:mm tt")
+                                </td>
+                                <td class="text-muted text-nowrap">@zoneLabel</td>
+                                <td class="text-end price-bdt text-nowrap">৳ @order.GrandTotal.ToString("N2")</td>
+                                <td class="text-nowrap">
+                                    <span class="@badgeClass">@order.Status</span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a href="/Admin/OrderDetails/@order.Id"
+                                       class="btn btn-sm btn-mh-outline px-3">
+                                        Details
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @if (Model.Pagination.TotalPages > 1)
+    {
+        <div class="mt-4 d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
+            <p class="small text-muted mb-0">
+                Showing <span class="price-bdt">@Model.Pagination.FirstItemIndex&ndash;@Model.Pagination.LastItemIndex</span>
+                of <span class="price-bdt">@Model.Pagination.TotalItems</span> orders
+            </p>
+            @await Html.PartialAsync("_Pagination", Model.Pagination)
+        </div>
+    }
+</section>

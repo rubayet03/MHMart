@@ -1,0 +1,278 @@
+@using MHMart.Models.Enums
+@model MHMart.ViewModels.AdminOrderDetailsViewModel
+@{
+    ViewData["Title"] = $"Order {Model.OrderNumber}";
+
+    var badgeClass = Model.Status switch
+    {
+        OrderStatus.Pending => "mh-badge-neutral",
+        OrderStatus.Processing => "mh-badge-info",
+        OrderStatus.Shipped => "mh-badge-warning",
+        OrderStatus.Delivered => "mh-badge-success",
+        OrderStatus.Cancelled => "mh-badge-danger",
+        _ => "mh-badge-neutral"
+    };
+
+    var deliveryZoneLabel = Model.DeliveryZone switch
+    {
+        DeliveryZone.InsideDhaka => "Inside Dhaka",
+        DeliveryZone.OutsideDhaka => "Outside Dhaka",
+        _ => Model.DeliveryZone.ToString()
+    };
+
+    var paymentMethodLabel = Model.PaymentMethod == "CashOnDelivery"
+        ? "Cash on Delivery"
+        : Model.PaymentMethod;
+}
+
+<section class="mh-fade-up mh-admin-page" aria-labelledby="mh-admin-order-details-title">
+    @await Html.PartialAsync("_AdminNav")
+
+    <div class="mb-3">
+        <a asp-controller="Admin"
+           asp-action="Orders"
+           class="mh-admin-back-link d-inline-flex align-items-center gap-1 small">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Back to Orders</span>
+        </a>
+    </div>
+
+    <header class="mh-admin-header d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+        <div>
+            <p class="mh-admin-eyebrow mb-1">Order Details</p>
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-1">
+                <h1 id="mh-admin-order-details-title" class="mh-admin-title price-bdt mb-0">@Model.OrderNumber</h1>
+                <span class="@badgeClass">@Model.Status</span>
+            </div>
+            <p class="mh-admin-subtitle mb-0">
+                Placed @Model.OrderDateUtc6.ToString("dd MMM yyyy, hh:mm tt") (UTC+6)
+                @if (Model.UpdatedAtUtc6.HasValue)
+                {
+                    <span> &middot; Last updated @Model.UpdatedAtUtc6.Value.ToString("dd MMM yyyy, hh:mm tt") (UTC+6)</span>
+                }
+            </p>
+        </div>
+    </header>
+
+    <div class="mh-admin-card mb-4">
+        <div class="mh-admin-stepper-body">
+            @if (Model.Status == OrderStatus.Cancelled)
+            {
+                <div class="mh-badge-danger" role="status">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                    <span>Order Cancelled</span>
+                </div>
+            }
+            else
+            {
+                var steps = new[] { "Pending", "Processing", "Shipped", "Delivered" };
+                int currentStep = Model.Status switch
+                {
+                    OrderStatus.Pending => 0,
+                    OrderStatus.Processing => 1,
+                    OrderStatus.Shipped => 2,
+                    OrderStatus.Delivered => 3,
+                    _ => 0
+                };
+
+                <div class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2">
+                    @for (int stepIndex = 0; stepIndex < steps.Length; stepIndex++)
+                    {
+                        bool isCompleted = stepIndex < currentStep;
+                        bool isCurrent = stepIndex == currentStep;
+                        string circleClass = isCompleted
+                            ? "is-completed"
+                            : isCurrent
+                                ? "is-current"
+                                : "is-upcoming";
+                        string labelClass = isCompleted
+                            ? "text-success fw-semibold"
+                            : isCurrent
+                                ? "text-dark fw-bold"
+                                : "text-muted";
+
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="mh-admin-step-dot @circleClass" aria-hidden="true">
+                                @(isCompleted ? "✓" : (stepIndex + 1).ToString())
+                            </span>
+                            <span class="small @labelClass">@steps[stepIndex]</span>
+                        </div>
+
+                        @if (stepIndex < steps.Length - 1)
+                        {
+                            <div class="mh-admin-step-line d-none d-sm-block @(isCompleted ? "is-completed" : string.Empty)"></div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-12 col-lg-8">
+            <div class="mh-admin-card">
+                <div class="mh-admin-card-header d-flex align-items-center justify-content-between gap-2">
+                    <div>
+                        <h2 class="mh-admin-card-title mb-1">Order Items</h2>
+                        <p class="mh-admin-card-subtitle mb-0">
+                            Snapshotted product names, prices, and quantities at checkout
+                        </p>
+                    </div>
+                    <span class="mh-badge-neutral price-bdt">
+                        @Model.Items.Sum(i => i.Quantity) @(Model.Items.Sum(i => i.Quantity) == 1 ? "item" : "items")
+                    </span>
+                </div>
+
+                <div class="table-responsive mh-admin-table-wrap">
+                    <table class="table mh-admin-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Product</th>
+                                <th scope="col" class="text-end">Unit Price</th>
+                                <th scope="col" class="text-center">Qty</th>
+                                <th scope="col" class="text-end">Line Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td class="fw-medium">@item.ProductName</td>
+                                    <td class="text-end price-bdt text-muted text-nowrap">৳ @item.UnitPrice.ToString("N2")</td>
+                                    <td class="text-center price-bdt">@item.Quantity</td>
+                                    <td class="text-end price-bdt fw-semibold text-nowrap">৳ @item.LineTotal.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mh-admin-order-totals-footer d-flex justify-content-end">
+                    <div class="mh-receipt-totals">
+                        <div class="d-flex align-items-center justify-content-between py-1 small">
+                            <span class="text-muted">Subtotal</span>
+                            <span class="price-bdt">৳ @Model.SubTotal.ToString("N2")</span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between py-1 small">
+                            <span class="text-muted">Delivery Fee (@deliveryZoneLabel)</span>
+                            <span class="price-bdt">৳ @Model.DeliveryFee.ToString("N2")</span>
+                        </div>
+                        <hr class="my-2 mh-checkout-divider" />
+                        <div class="d-flex align-items-center justify-content-between pt-1">
+                            <span class="fw-bold text-dark">Grand Total</span>
+                            <span class="price-bdt fs-5 fw-bold text-dark">৳ @Model.GrandTotal.ToString("N2")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <div class="mh-admin-card mb-4">
+                <div class="mh-admin-card-header">
+                    <h2 class="mh-admin-card-title mb-1">Update Status</h2>
+                    <p class="mh-admin-card-subtitle mb-0">
+                        Allowed lifecycle transitions only
+                    </p>
+                </div>
+
+                <div class="mh-admin-form-body">
+                    @if (!Model.IsTerminal)
+                    {
+                        <form asp-controller="Admin"
+                              asp-action="UpdateOrderStatus"
+                              method="post"
+                              data-order-status-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@Model.Id" />
+
+                            <div class="mb-3">
+                                <label for="newStatusSelect" class="form-label fw-medium">Order Status</label>
+                                <select id="newStatusSelect"
+                                        name="newStatus"
+                                        class="form-select"
+                                        data-order-status-select
+                                        data-current-status="@Model.Status">
+                                    <option value="@Model.Status" selected>@Model.Status (Current)</option>
+                                    @foreach (var nextStatus in Model.AllowedNextStatuses)
+                                    {
+                                        <option value="@nextStatus">@nextStatus</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-mh-primary w-100 py-2"
+                                    data-order-status-submit
+                                    disabled>
+                                Update Status
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="mh-admin-terminal-note" role="status">
+                            <div class="d-flex align-items-start gap-2">
+                                <i class="bi bi-lock mt-1 flex-shrink-0" aria-hidden="true"></i>
+                                <div class="small">
+                                    <p class="fw-semibold text-dark mb-1">Terminal Status</p>
+                                    <p class="text-muted mb-0">
+                                        @Model.Status orders are terminal and cannot be modified.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="mh-admin-card">
+                <div class="mh-admin-card-header">
+                    <h2 class="mh-admin-card-title mb-1">Customer &amp; Shipping</h2>
+                    <p class="mh-admin-card-subtitle mb-0">
+                        Delivery destination and payment info
+                    </p>
+                </div>
+
+                <div class="mh-admin-form-body">
+                    <dl class="row small mb-3">
+                        <dt class="col-5 text-muted fw-normal mb-2">Customer</dt>
+                        <dd class="col-7 fw-semibold text-end mb-2">@Model.CustomerName</dd>
+
+                        <dt class="col-5 text-muted fw-normal mb-2">Email</dt>
+                        <dd class="col-7 text-end text-break mb-2">@Model.CustomerEmail</dd>
+
+                        <dt class="col-5 text-muted fw-normal mb-2">Recipient</dt>
+                        <dd class="col-7 fw-medium text-end mb-2">@Model.ShippingName</dd>
+
+                        <dt class="col-5 text-muted fw-normal mb-2">Phone</dt>
+                        <dd class="col-7 price-bdt fw-normal text-end mb-2">@Model.ShippingPhone</dd>
+
+                        <dt class="col-5 text-muted fw-normal mb-2">Delivery Zone</dt>
+                        <dd class="col-7 fw-medium text-end mb-2">@deliveryZoneLabel</dd>
+
+                        <dt class="col-5 text-muted fw-normal mb-0">Payment</dt>
+                        <dd class="col-7 fw-medium text-end mb-0">@paymentMethodLabel</dd>
+                    </dl>
+
+                    <div class="mh-admin-terminal-note mb-3">
+                        <div class="small text-muted mb-1">Shipping Address</div>
+                        <div class="small fw-medium text-dark">@Model.ShippingAddress</div>
+                    </div>
+
+                    <p class="small text-muted mb-0">
+                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                        Order contents and pricing are snapshotted at checkout and remain immutable.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (!Model.IsTerminal)
+{
+    @section Scripts {
+        <script src="~/js/admin-order-details.js" asp-append-version="true"></script>
+    }
+}
