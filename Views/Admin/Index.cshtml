@@ -1,0 +1,206 @@
+@using MHMart.Models.Enums
+@model MHMart.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    bool hasPendingOrders = Model.PendingOrders > 0;
+}
+
+<section class="mh-fade-up mh-admin-page" aria-labelledby="mh-admin-dashboard-title">
+    @await Html.PartialAsync("_AdminNav")
+
+    <header class="mh-admin-header mb-4">
+        <div>
+            <p class="mh-admin-eyebrow mb-1">Admin Workspace</p>
+            <h1 id="mh-admin-dashboard-title" class="mh-admin-title mb-1">Dashboard</h1>
+            <p class="mh-admin-subtitle mb-0">
+                Store performance, booked revenue, and recent order activity.
+            </p>
+        </div>
+    </header>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
+        <div class="col">
+            <div class="mh-admin-kpi-card h-100">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <span class="mh-admin-kpi-label">Total Products</span>
+                    <span class="mh-admin-kpi-icon" aria-hidden="true">
+                        <i class="bi bi-box-seam"></i>
+                    </span>
+                </div>
+                <div class="mh-admin-kpi-value price-bdt">@Model.TotalProducts.ToString("N0")</div>
+                <div class="mh-admin-kpi-meta">Active catalog items</div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="mh-admin-kpi-card h-100">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <span class="mh-admin-kpi-label">Total Orders</span>
+                    <span class="mh-admin-kpi-icon" aria-hidden="true">
+                        <i class="bi bi-bag-check"></i>
+                    </span>
+                </div>
+                <div class="mh-admin-kpi-value price-bdt">@Model.TotalOrders.ToString("N0")</div>
+                <div class="mh-admin-kpi-meta">All-time orders</div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="mh-admin-kpi-card @(hasPendingOrders ? "mh-admin-kpi-card--highlight" : string.Empty) h-100">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <span class="mh-admin-kpi-label">Pending Orders</span>
+                    <span class="mh-admin-kpi-icon" aria-hidden="true">
+                        <i class="bi bi-clock-history"></i>
+                    </span>
+                </div>
+                <div class="mh-admin-kpi-value price-bdt">@Model.PendingOrders.ToString("N0")</div>
+                <div class="mh-admin-kpi-meta">Awaiting processing</div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="mh-admin-kpi-card h-100">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <span class="mh-admin-kpi-label">Total Revenue</span>
+                    <span class="mh-admin-kpi-icon" aria-hidden="true">
+                        <i class="bi bi-cash-stack"></i>
+                    </span>
+                </div>
+                <div class="mh-admin-kpi-value price-bdt">৳ @Model.TotalRevenue.ToString("N2")</div>
+                <div class="mh-admin-kpi-meta">Booked excl. cancelled</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mh-admin-card mb-4" data-sales-analytics data-endpoint="/Admin/GetSalesData">
+        <div class="mh-admin-card-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div>
+                <h2 class="mh-admin-card-title mb-1">Sales Overview</h2>
+                <p class="mh-admin-card-subtitle mb-0">Booked revenue in BDT, UTC+6</p>
+            </div>
+
+            <div class="mh-admin-segmented" role="group" aria-label="Sales chart period">
+                <button type="button"
+                        class="mh-admin-segmented-btn is-active"
+                        data-period="weekly"
+                        aria-pressed="true">
+                    Weekly
+                </button>
+                <button type="button"
+                        class="mh-admin-segmented-btn"
+                        data-period="monthly"
+                        aria-pressed="false">
+                    Monthly
+                </button>
+                <button type="button"
+                        class="mh-admin-segmented-btn"
+                        data-period="yearly"
+                        aria-pressed="false">
+                    Yearly
+                </button>
+            </div>
+        </div>
+
+        <div class="mh-admin-chart-body">
+            <div class="mh-admin-chart-wrap" data-sales-chart-wrap>
+                <canvas id="salesChart" aria-label="Sales analytics bar chart" role="img"></canvas>
+
+                <div class="mh-admin-chart-loading d-none" data-sales-loading role="status" aria-live="polite">
+                    <div class="spinner-border spinner-border-sm mh-admin-spinner" aria-hidden="true"></div>
+                    <span>Loading sales data...</span>
+                </div>
+
+                <div class="mh-admin-chart-state d-none" data-sales-empty>
+                    <i class="bi bi-bar-chart mh-admin-state-icon" aria-hidden="true"></i>
+                    <p class="mb-0 fw-medium">No sales data for this period.</p>
+                </div>
+
+                <div class="mh-admin-chart-state d-none" data-sales-error role="alert">
+                    <i class="bi bi-exclamation-circle mh-admin-state-icon text-danger" aria-hidden="true"></i>
+                    <p class="mb-2 fw-medium" data-sales-error-text>Unable to load sales data.</p>
+                    <button type="button" class="btn btn-sm btn-mh-outline" data-sales-retry>
+                        Retry
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mh-admin-card">
+        <div class="mh-admin-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+                <h2 class="mh-admin-card-title mb-1">Recent Orders</h2>
+                <p class="mh-admin-card-subtitle mb-0">Latest 5 customer orders across all statuses</p>
+            </div>
+            <a href="/Admin/Orders" class="mh-section-link d-inline-flex align-items-center gap-1">
+                <span>View all orders</span>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+
+        @if (Model.RecentOrders.Count == 0)
+        {
+            <div class="mh-admin-empty text-center py-5 px-3">
+                <i class="bi bi-inbox mh-admin-state-icon mb-2 d-block" aria-hidden="true"></i>
+                <p class="fw-medium mb-1">No orders have been placed yet.</p>
+                <p class="text-muted small mb-0">New customer orders will appear here automatically.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive mh-admin-table-wrap">
+                <table class="table mh-admin-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Order ID</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Date (UTC+6)</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end">Grand Total</th>
+                            <th scope="col" class="text-end"><span class="visually-hidden">Action</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model.RecentOrders)
+                        {
+                            var badgeClass = order.Status switch
+                            {
+                                OrderStatus.Pending => "mh-badge-neutral",
+                                OrderStatus.Processing => "mh-badge-info",
+                                OrderStatus.Shipped => "mh-badge-warning",
+                                OrderStatus.Delivered => "mh-badge-success",
+                                OrderStatus.Cancelled => "mh-badge-danger",
+                                _ => "mh-badge-neutral"
+                            };
+
+                            <tr>
+                                <td class="mh-admin-order-num">@order.OrderNumber</td>
+                                <td class="fw-medium">@order.CustomerName</td>
+                                <td class="text-muted text-nowrap">
+                                    @order.OrderDateUtc6.ToString("dd MMM yyyy, hh:mm tt")
+                                </td>
+                                <td>
+                                    <span class="@badgeClass">@order.Status</span>
+                                </td>
+                                <td class="text-end price-bdt text-nowrap">
+                                    ৳ @order.GrandTotal.ToString("N2")
+                                </td>
+                                <td class="text-end">
+                                    <a href="/Admin/OrderDetails/@order.OrderId"
+                                       class="btn btn-sm btn-mh-outline px-3">
+                                        Details
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="~/js/admin-dashboard.js" asp-append-version="true"></script>
+}

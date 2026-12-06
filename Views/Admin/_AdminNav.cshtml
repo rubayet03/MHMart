@@ -1,0 +1,46 @@
+@{
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+
+    bool isDashboard = string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+    bool isProducts = currentAction.Equals("Products", StringComparison.OrdinalIgnoreCase)
+        || currentAction.Equals("CreateProduct", StringComparison.OrdinalIgnoreCase)
+        || currentAction.Equals("EditProduct", StringComparison.OrdinalIgnoreCase);
+    bool isCategories = currentAction.Equals("Categories", StringComparison.OrdinalIgnoreCase)
+        || currentAction.Equals("CreateCategory", StringComparison.OrdinalIgnoreCase)
+        || currentAction.Equals("EditCategory", StringComparison.OrdinalIgnoreCase);
+    bool isOrders = currentAction.Equals("Orders", StringComparison.OrdinalIgnoreCase)
+        || currentAction.Equals("OrderDetails", StringComparison.OrdinalIgnoreCase);
+}
+
+<nav class="mh-admin-nav mb-4" aria-label="Admin navigation">
+    <div class="mh-admin-nav-list" role="tablist">
+        <a asp-controller="Admin"
+           asp-action="Index"
+           class="mh-admin-nav-link @(isDashboard ? "is-active" : string.Empty)"
+           aria-current="@(isDashboard ? "page" : null)">
+            <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+            <span>Dashboard</span>
+        </a>
+        <a asp-controller="Admin"
+           asp-action="Products"
+           class="mh-admin-nav-link @(isProducts ? "is-active" : string.Empty)"
+           aria-current="@(isProducts ? "page" : null)">
+            <i class="bi bi-box-seam" aria-hidden="true"></i>
+            <span>Products</span>
+        </a>
+        <a asp-controller="Admin"
+           asp-action="Categories"
+           class="mh-admin-nav-link @(isCategories ? "is-active" : string.Empty)"
+           aria-current="@(isCategories ? "page" : null)">
+            <i class="bi bi-tags" aria-hidden="true"></i>
+            <span>Categories</span>
+        </a>
+        <a asp-controller="Admin"
+           asp-action="Orders"
+           class="mh-admin-nav-link @(isOrders ? "is-active" : string.Empty)"
+           aria-current="@(isOrders ? "page" : null)">
+            <i class="bi bi-receipt" aria-hidden="true"></i>
+            <span>Orders</span>
+        </a>
+    </div>
+</nav>
