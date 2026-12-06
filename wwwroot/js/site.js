@@ -545,194 +545,318 @@ document.addEventListener('DOMContentLoaded', () => {
             const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
 
             const pageWidth = doc.internal.pageSize.getWidth();
-            const pageHeight = doc.internal.pageSize.getHeight();
             const margin = 16;
-            const contentWidth = pageWidth - margin * 2;
+            const contentWidth = pageWidth - margin * 2; // 178 mm
+            const rightEdge = pageWidth - margin;        // 194 mm
 
-            // 1. Header
+            const INK = [17, 24, 39];
+            const BODY = [55, 65, 81];
+            const MUTED = [107, 114, 128];
+            const EMERALD = [6, 95, 70];
+            const EMERALD_SOFT = [236, 253, 245];
+            const EMERALD_BORDER = [167, 243, 208];
+            const BORDER = [229, 231, 235];
+            const SURFACE = [249, 250, 251];
+            const SLATE_HEAD = [243, 244, 246];
+            const ALT_ROW = [252, 252, 253];
+
+            const statusColors = {
+                Pending: { fill: [243, 244, 246], text: [55, 65, 81] },
+                Processing: { fill: [219, 234, 254], text: [30, 64, 175] },
+                Shipped: { fill: [254, 243, 199], text: [146, 64, 14] },
+                Delivered: { fill: [220, 252, 231], text: [22, 101, 52] },
+                Cancelled: { fill: [254, 226, 226], text: [153, 27, 27] }
+            };
+
+            // 1. Top Accent Bar & Editorial Header
+            doc.setFillColor(...EMERALD);
+            doc.rect(0, 0, pageWidth, 2.5, 'F');
+
+            doc.setFillColor(...EMERALD);
+            doc.circle(margin + 2.2, 15.8, 2.2, 'F');
+
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(18);
-            doc.setTextColor(17, 24, 39);
-            doc.text('MHMart', margin, 20);
+            doc.setTextColor(...INK);
+            doc.text('MHMart', margin + 6.5, 18);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(...MUTED);
+            doc.text('Everyday Essentials Store', margin, 23.5);
 
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(9);
-            doc.setTextColor(107, 114, 128);
-            doc.text('ORDER RECEIPT', pageWidth - margin, 20, { align: 'right' });
+            doc.setFontSize(8.5);
+            doc.setTextColor(...EMERALD);
+            doc.text('ORDER RECEIPT', rightEdge, 13.5, { align: 'right' });
 
-            doc.setDrawColor(229, 231, 235);
-            doc.setLineWidth(0.3);
-            doc.line(margin, 24, pageWidth - margin, 24);
-
-            // 2. Order Metadata Box
-            const metaY = 30;
-            const metaHeight = 18;
-            doc.setFillColor(249, 250, 251);
-            doc.setDrawColor(229, 231, 235);
-            doc.setLineWidth(0.3);
-            doc.roundedRect(margin, metaY, contentWidth, metaHeight, 2, 2, 'FD');
-
-            const colWidth = contentWidth / 3;
-            const metaColumns = [
-                { label: 'ORDER ID', value: String(data.formattedOrderId || '') },
-                { label: 'ORDER DATE (BDT)', value: String(data.orderDate || '') },
-                { label: 'STATUS', value: String(data.status || '') }
-            ];
-
-            metaColumns.forEach((col, index) => {
-                const colX = margin + colWidth * index + 5;
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(7.5);
-                doc.setTextColor(107, 114, 128);
-                doc.text(col.label, colX, metaY + 6);
-
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(9.5);
-                doc.setTextColor(17, 24, 39);
-                doc.text(col.value, colX, metaY + 12.8);
-            });
-
-            // 3. Two-Column Details Block
-            const detailsY = metaY + metaHeight + 9;
-            const leftX = margin;
-            const rightX = margin + 94;
-
-            // Left Column: Shipping Address
-            let leftY = detailsY;
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
-            doc.setTextColor(107, 114, 128);
-            doc.text('SHIPPING ADDRESS', leftX, leftY);
-            leftY += 5.5;
+            doc.setFontSize(13);
+            doc.setTextColor(...INK);
+            doc.text(String(data.formattedOrderId || ''), rightEdge, 19, { align: 'right' });
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(...MUTED);
+            doc.text(`${String(data.orderDate || '')} (BDT)`, rightEdge, 23.5, { align: 'right' });
+
+            doc.setDrawColor(...BORDER);
+            doc.setLineWidth(0.3);
+            doc.line(margin, 27.5, rightEdge, 27.5);
+
+            // 2. Glanceable Summary Strip
+            const stripY = 32.5;
+            const stripH = 20;
+            doc.setFillColor(...SURFACE);
+            doc.setDrawColor(...BORDER);
+            doc.setLineWidth(0.3);
+            doc.roundedRect(margin, stripY, contentWidth, stripH, 2.5, 2.5, 'FD');
+
+            // Col 1: Order Status pill
+            const statusText = String(data.status || 'Pending');
+            const badgePalette = statusColors[statusText] || statusColors.Pending;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(...MUTED);
+            doc.text('ORDER STATUS', margin + 5, stripY + 6.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            const pillW = Math.max(20, doc.getTextWidth(statusText) + 8);
+            doc.setFillColor(...badgePalette.fill);
+            doc.roundedRect(margin + 5, stripY + 9.2, pillW, 6.8, 3.4, 3.4, 'F');
+            doc.setTextColor(...badgePalette.text);
+            doc.text(statusText, margin + 5 + pillW / 2, stripY + 13.7, { align: 'center' });
+
+            // Col 2: Payment Method
+            const col2X = margin + 64;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(...MUTED);
+            doc.text('PAYMENT METHOD', col2X, stripY + 6.5);
 
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(10);
-            doc.setTextColor(17, 24, 39);
-            const nameLines = doc.splitTextToSize(String(data.shippingName || ''), 82);
-            doc.text(nameLines, leftX, leftY);
+            doc.setTextColor(...INK);
+            doc.text(String(data.paymentMethod || 'Cash on Delivery'), col2X, stripY + 14.2);
+
+            // Col 3: Amount Due (right-aligned)
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(...MUTED);
+            doc.text('AMOUNT DUE', rightEdge - 5, stripY + 6.5, { align: 'right' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11.5);
+            doc.setTextColor(...EMERALD);
+            doc.text(formatPdfBdt(data.grandTotal), rightEdge - 5, stripY + 14.3, { align: 'right' });
+
+            // 3. Two Equal-Height Rounded Info Cards (86 mm each, 6 mm gap)
+            const cardsY = stripY + stripH + 6;
+            const cardW = 86;
+            const rightCardX = margin + cardW + 6; // 108 mm
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            const nameLines = doc.splitTextToSize(String(data.shippingName || ''), 76);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            const addressLines = doc.splitTextToSize(String(data.shippingAddress || ''), 76);
+
+            const extraNameHeight = Math.max(0, nameLines.length - 1) * 4.5;
+            const cardHeight = Math.max(32, 18 + extraNameHeight + addressLines.length * 4.6);
+
+            doc.setFillColor(255, 255, 255);
+            doc.setDrawColor(...BORDER);
+            doc.setLineWidth(0.3);
+            doc.roundedRect(margin, cardsY, cardW, cardHeight, 2.5, 2.5, 'FD');
+            doc.roundedRect(rightCardX, cardsY, cardW, cardHeight, 2.5, 2.5, 'FD');
+
+            // Left Card: Shipping Address
+            let leftY = cardsY + 6.5;
+            const leftPadX = margin + 5;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(...MUTED);
+            doc.text('SHIPPING ADDRESS', leftPadX, leftY);
+            leftY += 6;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.setTextColor(...INK);
+            doc.text(nameLines, leftPadX, leftY);
             leftY += nameLines.length * 4.5 + 0.5;
 
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(9);
-            doc.setTextColor(55, 65, 81);
-            doc.text(String(data.shippingPhone || ''), leftX, leftY);
-            leftY += 4.5;
+            doc.setTextColor(...BODY);
+            doc.text(`Phone: ${String(data.shippingPhone || '')}`, leftPadX, leftY);
+            leftY += 4.6;
 
-            doc.setTextColor(75, 85, 99);
-            const addressLines = doc.splitTextToSize(String(data.shippingAddress || ''), 82);
-            doc.text(addressLines, leftX, leftY);
-            leftY += addressLines.length * 4.2;
+            doc.text(addressLines, leftPadX, leftY);
 
-            // Right Column: Delivery & Payment
-            let rightY = detailsY;
+            // Right Card: Delivery Details
+            const rightPadX = rightCardX + 5;
+            const rightValX = rightCardX + cardW - 5;
+            let rightY = cardsY + 6.5;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(...MUTED);
+            doc.text('DELIVERY DETAILS', rightPadX, rightY);
+
+            const itemsArray = Array.isArray(data.items) ? data.items : [];
+            const totalItems = itemsArray.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+            const totalItemsLabel = `${totalItems} ${totalItems === 1 ? 'item' : 'items'}`;
+
+            const detailRows = [
+                { label: 'Delivery Zone', value: String(data.deliveryZone || '') },
+                { label: 'Payment', value: 'Pay upon delivery' },
+                { label: 'Total Items', value: totalItemsLabel }
+            ];
+
+            rightY += 6.5;
+            detailRows.forEach((row) => {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9);
+                doc.setTextColor(...MUTED);
+                doc.text(row.label, rightPadX, rightY);
+
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(...INK);
+                doc.text(row.value, rightValX, rightY, { align: 'right' });
+                rightY += 6.2;
+            });
+
+            // 4. Order Items Section
+            const itemsLabelY = cardsY + cardHeight + 9;
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(8);
-            doc.setTextColor(107, 114, 128);
-            doc.text('DELIVERY & PAYMENT', rightX, rightY);
-            rightY += 5.5;
+            doc.setTextColor(...MUTED);
+            doc.text('ORDER ITEMS', margin, itemsLabelY);
 
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(9);
-            doc.setTextColor(75, 85, 99);
-            doc.text('Delivery Zone:', rightX, rightY);
-            doc.setFont('helvetica', 'bold');
-            doc.setTextColor(17, 24, 39);
-            doc.text(String(data.deliveryZone || ''), pageWidth - margin, rightY, { align: 'right' });
-            rightY += 5.2;
-
-            doc.setFont('helvetica', 'normal');
-            doc.setTextColor(75, 85, 99);
-            doc.text('Payment Method:', rightX, rightY);
-            doc.setFont('helvetica', 'bold');
-            doc.setTextColor(17, 24, 39);
-            doc.text(String(data.paymentMethod || 'Cash on Delivery'), pageWidth - margin, rightY, { align: 'right' });
-            rightY += 4.5;
-
-            const detailsBottomY = Math.max(leftY, rightY);
-
-            // 4. Order Items Table
-            const tableStartY = detailsBottomY + 8;
-            const tableRows = Array.isArray(data.items)
-                ? data.items.map((item) => [
-                    String(item.productName || ''),
-                    formatPdfBdt(item.unitPrice),
-                    String(item.quantity ?? 0),
-                    formatPdfBdt(item.lineTotal)
-                ])
-                : [];
+            const tableStartY = itemsLabelY + 3.5;
+            const tableRows = itemsArray.map((item) => [
+                String(item.productName || ''),
+                formatPdfBdt(item.unitPrice),
+                String(item.quantity ?? 0),
+                formatPdfBdt(item.lineTotal)
+            ]);
 
             if (typeof doc.autoTable === 'function') {
                 doc.autoTable({
                     startY: tableStartY,
                     margin: { left: margin, right: margin },
                     theme: 'plain',
-                    head: [['Product', 'Unit Price', 'Qty', 'Line Total']],
+                    head: [['PRODUCT', 'UNIT PRICE', 'QTY', 'LINE TOTAL']],
                     body: tableRows,
                     styles: {
                         font: 'helvetica',
-                        fontSize: 9,
-                        textColor: [17, 24, 39],
-                        cellPadding: { top: 3, right: 3, bottom: 3, left: 3 },
-                        lineColor: [229, 231, 235],
+                        fontSize: 9.5,
+                        textColor: INK,
+                        cellPadding: { top: 4, right: 3, bottom: 4, left: 3 },
+                        lineColor: BORDER,
                         lineWidth: { bottom: 0.25 }
                     },
                     headStyles: {
-                        fillColor: [248, 249, 250],
-                        textColor: [75, 85, 99],
+                        fillColor: SLATE_HEAD,
+                        textColor: BODY,
                         fontStyle: 'bold',
                         fontSize: 8,
-                        lineColor: [229, 231, 235],
-                        lineWidth: { top: 0.25, bottom: 0.4 }
+                        cellPadding: { top: 3.5, right: 3, bottom: 3.5, left: 3 },
+                        lineColor: BORDER,
+                        lineWidth: { top: 0.25, bottom: 0.35 }
+                    },
+                    alternateRowStyles: {
+                        fillColor: ALT_ROW
                     },
                     columnStyles: {
-                        0: { halign: 'left', cellWidth: 'auto' },
+                        0: { halign: 'left', cellWidth: 92 },
                         1: { halign: 'right', cellWidth: 34 },
-                        2: { halign: 'right', cellWidth: 16 },
-                        3: { halign: 'right', cellWidth: 36, fontStyle: 'bold' }
+                        2: { halign: 'center', cellWidth: 18 },
+                        3: { halign: 'right', cellWidth: 34, fontStyle: 'bold' }
+                    },
+                    didParseCell: (hookData) => {
+                        if (hookData.section === 'head') {
+                            if (hookData.column.index === 1 || hookData.column.index === 3) {
+                                hookData.cell.styles.halign = 'right';
+                            } else if (hookData.column.index === 2) {
+                                hookData.cell.styles.halign = 'center';
+                            }
+                        }
                     }
                 });
             }
 
-            // 5. Right-Aligned Totals Block
+            // 5. Right-Aligned Totals Box (80 mm wide, x = 114 to 194)
             let totalsY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : tableStartY + 12) + 8;
-            if (totalsY + 32 > pageHeight - 20) {
+            if (totalsY + 34 > 272) {
                 doc.addPage();
                 totalsY = 20;
             }
 
-            const totalsLabelX = pageWidth - margin - 64;
-            const totalsValueX = pageWidth - margin;
+            const totalsX = 114;
+            const totalsW = 80;
 
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(9.5);
-            doc.setTextColor(107, 114, 128);
-            doc.text('Subtotal', totalsLabelX, totalsY);
-            doc.setTextColor(17, 24, 39);
-            doc.text(formatPdfBdt(data.subTotal), totalsValueX, totalsY, { align: 'right' });
+            doc.setTextColor(...MUTED);
+            doc.text('Subtotal', totalsX, totalsY);
+            doc.setTextColor(...INK);
+            doc.text(formatPdfBdt(data.subTotal), rightEdge, totalsY, { align: 'right' });
 
-            totalsY += 5.5;
-            doc.setTextColor(107, 114, 128);
-            doc.text('Delivery Fee', totalsLabelX, totalsY);
-            doc.setTextColor(17, 24, 39);
-            doc.text(formatPdfBdt(data.deliveryFee), totalsValueX, totalsY, { align: 'right' });
+            totalsY += 6;
+            doc.setTextColor(...MUTED);
+            doc.text(`Delivery Fee (${String(data.deliveryZone || '')})`, totalsX, totalsY);
+            doc.setTextColor(...INK);
+            doc.text(formatPdfBdt(data.deliveryFee), rightEdge, totalsY, { align: 'right' });
+
+            totalsY += 4;
+            doc.setDrawColor(...BORDER);
+            doc.setLineWidth(0.3);
+            doc.line(totalsX, totalsY, rightEdge, totalsY);
 
             totalsY += 3.5;
-            doc.setDrawColor(229, 231, 235);
+            const grandBoxH = 11;
+            doc.setFillColor(...EMERALD_SOFT);
+            doc.setDrawColor(...EMERALD_BORDER);
             doc.setLineWidth(0.3);
-            doc.line(totalsLabelX, totalsY, totalsValueX, totalsY);
+            doc.roundedRect(totalsX, totalsY, totalsW, grandBoxH, 2, 2, 'FD');
 
-            totalsY += 6.5;
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(12);
-            doc.setTextColor(17, 24, 39);
-            doc.text('Grand Total', totalsLabelX, totalsY);
-            doc.text(formatPdfBdt(data.grandTotal), totalsValueX, totalsY, { align: 'right' });
+            doc.setFontSize(11);
+            doc.setTextColor(...INK);
+            doc.text('Grand Total', totalsX + 4, totalsY + 7.2);
 
-            // 6. Subtle Footer
+            doc.setFontSize(11.5);
+            doc.setTextColor(...EMERALD);
+            doc.text(formatPdfBdt(data.grandTotal), rightEdge - 4, totalsY + 7.3, { align: 'right' });
+
+            const contentEndY = totalsY + grandBoxH;
+
+            // 6. Anchored Editorial Footer
+            const isMultiPage = doc.getNumberOfPages() > 1;
+            let footerY = isMultiPage ? Math.min(280, contentEndY + 18) : 280;
+            if (contentEndY + 14 > 282) {
+                doc.addPage();
+                footerY = 280;
+            }
+
+            doc.setDrawColor(...BORDER);
+            doc.setLineWidth(0.3);
+            doc.line(margin, footerY - 5, rightEdge, footerY - 5);
+
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8.5);
-            doc.setTextColor(107, 114, 128);
-            doc.text('Thank you for shopping with MHMart \u00B7 Cash on Delivery', pageWidth / 2, pageHeight - 14, { align: 'center' });
+            doc.setFontSize(8);
+            doc.setTextColor(...MUTED);
+            doc.text('MHMart - Everyday Essentials', margin, footerY);
+            doc.text(
+                'Thank you for your order. Please retain this receipt for COD delivery.',
+                rightEdge,
+                footerY,
+                { align: 'right' }
+            );
 
             const orderIdSuffix = data.formattedOrderId ? `-${data.formattedOrderId}` : '';
             doc.save(`MHMart-Receipt${orderIdSuffix}.pdf`);
