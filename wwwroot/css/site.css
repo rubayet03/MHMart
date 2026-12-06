@@ -2088,11 +2088,51 @@ a:hover {
   white-space: nowrap;
 }
 
+.mh-admin-form-shell {
+  max-width: 560px;
+}
+
+.mh-admin-form-body {
+  padding: 1.4rem;
+}
+
+.mh-admin-back-link {
+  color: var(--mh-ink-muted);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.mh-admin-back-link:hover {
+  color: var(--mh-accent);
+}
+
+.mh-admin-btn-danger-outline {
+  background-color: var(--mh-surface);
+  border: 1px solid #FECACA;
+  border-radius: var(--mh-radius-sm);
+  color: #991B1B;
+  font-weight: 500;
+}
+
+.mh-admin-btn-danger-outline:hover {
+  background-color: #FEE2E2;
+  border-color: #FCA5A5;
+  color: #7F1D1D;
+}
+
+.mh-admin-btn-danger-outline:active {
+  background-color: #FECACA;
+  border-color: #F87171;
+  color: #7F1D1D;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mh-admin-nav-link,
   .mh-admin-kpi-card,
   .mh-admin-segmented-btn,
-  .mh-admin-table tbody tr {
+  .mh-admin-table tbody tr,
+  .mh-admin-back-link {
     transition: none !important;
   }
 }

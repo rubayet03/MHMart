@@ -1,0 +1,89 @@
+@model IReadOnlyList<MHMart.ViewModels.AdminCategoryListItemViewModel>
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<section class="mh-fade-up mh-admin-page" aria-labelledby="mh-admin-categories-title">
+    @await Html.PartialAsync("_AdminNav")
+
+    <header class="mh-admin-header d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3 mb-4">
+        <div>
+            <p class="mh-admin-eyebrow mb-1">Catalog Structure</p>
+            <h1 id="mh-admin-categories-title" class="mh-admin-title mb-1">Categories</h1>
+            <p class="mh-admin-subtitle mb-0">
+                Organize storefront departments and product groupings.
+            </p>
+        </div>
+
+        <a asp-controller="Admin"
+           asp-action="CreateCategory"
+           class="btn btn-mh-primary d-inline-flex align-items-center gap-2 align-self-start align-self-sm-auto px-3 py-2">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>New Category</span>
+        </a>
+    </header>
+
+    <div class="mh-admin-card">
+        @if (Model.Count == 0)
+        {
+            <div class="mh-admin-empty text-center py-5 px-3">
+                <i class="bi bi-tags mh-admin-state-icon mb-2 d-block" aria-hidden="true"></i>
+                <p class="fw-medium mb-1">No categories yet.</p>
+                <p class="text-muted small mb-3">Create your first category before adding products to the catalog.</p>
+                <a asp-controller="Admin"
+                   asp-action="CreateCategory"
+                   class="btn btn-sm btn-mh-primary px-3">
+                    New Category
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive mh-admin-table-wrap">
+                <table class="table mh-admin-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Category Name</th>
+                            <th scope="col">Products</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var category in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@category.Name</td>
+                                <td>
+                                    <span class="mh-badge-neutral price-bdt">
+                                        @category.ProductCount @(category.ProductCount == 1 ? "product" : "products")
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                                        <a asp-controller="Admin"
+                                           asp-action="EditCategory"
+                                           asp-route-id="@category.Id"
+                                           class="btn btn-sm btn-mh-outline px-3">
+                                            Edit
+                                        </a>
+                                        <form asp-controller="Admin"
+                                              asp-action="DeleteCategory"
+                                              asp-route-id="@category.Id"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Delete this category?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm mh-admin-btn-danger-outline px-3">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

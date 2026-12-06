@@ -1,0 +1,62 @@
+@model MHMart.ViewModels.CategoryFormViewModel
+@{
+    ViewData["Title"] = "New Category";
+}
+
+<section class="mh-fade-up mh-admin-page" aria-labelledby="mh-admin-create-category-title">
+    @await Html.PartialAsync("_AdminNav")
+
+    <div class="mh-admin-form-shell">
+        <div class="mb-3">
+            <a asp-controller="Admin"
+               asp-action="Categories"
+               class="mh-admin-back-link d-inline-flex align-items-center gap-1 small">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Back to Categories</span>
+            </a>
+        </div>
+
+        <div class="mh-admin-card">
+            <div class="mh-admin-card-header">
+                <p class="mh-admin-eyebrow mb-1">Categories</p>
+                <h1 id="mh-admin-create-category-title" class="mh-admin-card-title mb-1">New Category</h1>
+                <p class="mh-admin-card-subtitle mb-0">
+                    Add a unique category name (2–60 characters).
+                </p>
+            </div>
+
+            <div class="mh-admin-form-body">
+                <form asp-controller="Admin" asp-action="CreateCategory" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert mh-alert mh-alert-danger mb-3" role="alert"></div>
+
+                    <div class="mb-4">
+                        <label asp-for="Name" class="form-label fw-medium"></label>
+                        <input asp-for="Name"
+                               class="form-control"
+                               maxlength="60"
+                               placeholder="e.g., Fresh Produce"
+                               autocomplete="off"
+                               autofocus />
+                        <span asp-validation-for="Name" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="submit" class="btn btn-mh-primary px-4">
+                            Create Category
+                        </button>
+                        <a asp-controller="Admin"
+                           asp-action="Categories"
+                           class="btn btn-mh-outline px-4">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
