@@ -402,6 +402,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             updateCartBadges(data.cartCount);
             showToast(data.message, data.type);
+
+            if (data.success || data.type === 'success' || data.type === 'warning') {
+                const qtyInput = form.querySelector('[data-qty-stepper] input[name="quantity"]:not([type="hidden"])');
+                if (qtyInput) {
+                    qtyInput.value = '1';
+                    qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }
         } catch {
             form.submit();
         } finally {
