@@ -1796,60 +1796,6 @@ a:hover {
   max-width: 280px;
 }
 
-.mh-pdf-only-header {
-  display: none;
-}
-
-.mh-exporting-pdf {
-  background-color: #ffffff !important;
-  box-shadow: none !important;
-  padding: 1.5rem !important;
-  margin-bottom: 0 !important;
-}
-
-.mh-exporting-pdf .mh-pdf-only-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 0.75rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid var(--mh-border);
-}
-
-.mh-exporting-pdf .mh-receipt-check {
-  width: 44px;
-  height: 44px;
-  font-size: 1.3rem;
-  margin-bottom: 0.65rem !important;
-}
-
-.mh-exporting-pdf .mb-4 {
-  margin-bottom: 1rem !important;
-}
-
-.mh-exporting-pdf .mh-receipt-meta,
-.mh-exporting-pdf .mh-receipt-info-box {
-  padding: 0.85rem 1rem !important;
-  box-shadow: none !important;
-}
-
-.mh-exporting-pdf .mh-receipt-table-wrap {
-  overflow: visible !important;
-}
-
-.mh-exporting-pdf .mh-receipt-table thead th,
-.mh-exporting-pdf .mh-receipt-table tbody td {
-  padding: 0.55rem 0.75rem;
-}
-
-.mh-exporting-pdf .mh-receipt-shipping-grid,
-.mh-exporting-pdf .mh-receipt-table-wrap,
-.mh-exporting-pdf .mh-receipt-table tbody tr,
-.mh-exporting-pdf .mh-receipt-totals-wrap {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
 
 
 

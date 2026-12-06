@@ -503,46 +503,242 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    document.addEventListener('click', async (event) => {
+    document.addEventListener('click', (event) => {
         const btn = event.target instanceof Element
             ? event.target.closest('[data-save-receipt]')
             : null;
 
-        if (!btn) {
+        if (!btn || btn.disabled) {
             return;
         }
 
-        const receiptEl = document.getElementById('mh-receipt-capture');
-        if (!receiptEl || btn.disabled) {
+        const dataEl = document.getElementById('mh-receipt-data');
+        if (!dataEl) {
             return;
         }
 
-        if (typeof window.html2pdf === 'undefined') {
-            showToast('PDF export is currently unavailable. Please try again in a moment.', 'error');
+        if (!window.jspdf || typeof window.jspdf.jsPDF !== 'function') {
+            showToast('PDF generator is currently unavailable. Please try again in a moment.', 'error');
             return;
         }
 
-        const filename = btn.dataset.receiptFilename || 'MHMart-Receipt';
+        let data;
+        try {
+            data = JSON.parse(dataEl.textContent || '{}');
+        } catch {
+            showToast('Unable to read receipt data.', 'error');
+            return;
+        }
+
+        const formatPdfBdt = (val) =>
+            `BDT ${Number(val || 0).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })}`;
+
         const originalHtml = btn.innerHTML;
-
         btn.disabled = true;
         btn.textContent = 'Saving PDF...';
-        receiptEl.classList.add('mh-exporting-pdf');
 
         try {
-            const opt = {
-                margin: [10, 10, 10, 10],
-                filename: `${filename}.pdf`,
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-            };
-            await window.html2pdf().set(opt).from(receiptEl).save();
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 16;
+            const contentWidth = pageWidth - margin * 2;
+
+            // 1. Header
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.setTextColor(17, 24, 39);
+            doc.text('MHMart', margin, 20);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(107, 114, 128);
+            doc.text('ORDER RECEIPT', pageWidth - margin, 20, { align: 'right' });
+
+            doc.setDrawColor(229, 231, 235);
+            doc.setLineWidth(0.3);
+            doc.line(margin, 24, pageWidth - margin, 24);
+
+            // 2. Order Metadata Box
+            const metaY = 30;
+            const metaHeight = 18;
+            doc.setFillColor(249, 250, 251);
+            doc.setDrawColor(229, 231, 235);
+            doc.setLineWidth(0.3);
+            doc.roundedRect(margin, metaY, contentWidth, metaHeight, 2, 2, 'FD');
+
+            const colWidth = contentWidth / 3;
+            const metaColumns = [
+                { label: 'ORDER ID', value: String(data.formattedOrderId || '') },
+                { label: 'ORDER DATE (BDT)', value: String(data.orderDate || '') },
+                { label: 'STATUS', value: String(data.status || '') }
+            ];
+
+            metaColumns.forEach((col, index) => {
+                const colX = margin + colWidth * index + 5;
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(7.5);
+                doc.setTextColor(107, 114, 128);
+                doc.text(col.label, colX, metaY + 6);
+
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9.5);
+                doc.setTextColor(17, 24, 39);
+                doc.text(col.value, colX, metaY + 12.8);
+            });
+
+            // 3. Two-Column Details Block
+            const detailsY = metaY + metaHeight + 9;
+            const leftX = margin;
+            const rightX = margin + 94;
+
+            // Left Column: Shipping Address
+            let leftY = detailsY;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.setTextColor(107, 114, 128);
+            doc.text('SHIPPING ADDRESS', leftX, leftY);
+            leftY += 5.5;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.setTextColor(17, 24, 39);
+            const nameLines = doc.splitTextToSize(String(data.shippingName || ''), 82);
+            doc.text(nameLines, leftX, leftY);
+            leftY += nameLines.length * 4.5 + 0.5;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(55, 65, 81);
+            doc.text(String(data.shippingPhone || ''), leftX, leftY);
+            leftY += 4.5;
+
+            doc.setTextColor(75, 85, 99);
+            const addressLines = doc.splitTextToSize(String(data.shippingAddress || ''), 82);
+            doc.text(addressLines, leftX, leftY);
+            leftY += addressLines.length * 4.2;
+
+            // Right Column: Delivery & Payment
+            let rightY = detailsY;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.setTextColor(107, 114, 128);
+            doc.text('DELIVERY & PAYMENT', rightX, rightY);
+            rightY += 5.5;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(75, 85, 99);
+            doc.text('Delivery Zone:', rightX, rightY);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(17, 24, 39);
+            doc.text(String(data.deliveryZone || ''), pageWidth - margin, rightY, { align: 'right' });
+            rightY += 5.2;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(75, 85, 99);
+            doc.text('Payment Method:', rightX, rightY);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(17, 24, 39);
+            doc.text(String(data.paymentMethod || 'Cash on Delivery'), pageWidth - margin, rightY, { align: 'right' });
+            rightY += 4.5;
+
+            const detailsBottomY = Math.max(leftY, rightY);
+
+            // 4. Order Items Table
+            const tableStartY = detailsBottomY + 8;
+            const tableRows = Array.isArray(data.items)
+                ? data.items.map((item) => [
+                    String(item.productName || ''),
+                    formatPdfBdt(item.unitPrice),
+                    String(item.quantity ?? 0),
+                    formatPdfBdt(item.lineTotal)
+                ])
+                : [];
+
+            if (typeof doc.autoTable === 'function') {
+                doc.autoTable({
+                    startY: tableStartY,
+                    margin: { left: margin, right: margin },
+                    theme: 'plain',
+                    head: [['Product', 'Unit Price', 'Qty', 'Line Total']],
+                    body: tableRows,
+                    styles: {
+                        font: 'helvetica',
+                        fontSize: 9,
+                        textColor: [17, 24, 39],
+                        cellPadding: { top: 3, right: 3, bottom: 3, left: 3 },
+                        lineColor: [229, 231, 235],
+                        lineWidth: { bottom: 0.25 }
+                    },
+                    headStyles: {
+                        fillColor: [248, 249, 250],
+                        textColor: [75, 85, 99],
+                        fontStyle: 'bold',
+                        fontSize: 8,
+                        lineColor: [229, 231, 235],
+                        lineWidth: { top: 0.25, bottom: 0.4 }
+                    },
+                    columnStyles: {
+                        0: { halign: 'left', cellWidth: 'auto' },
+                        1: { halign: 'right', cellWidth: 34 },
+                        2: { halign: 'right', cellWidth: 16 },
+                        3: { halign: 'right', cellWidth: 36, fontStyle: 'bold' }
+                    }
+                });
+            }
+
+            // 5. Right-Aligned Totals Block
+            let totalsY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : tableStartY + 12) + 8;
+            if (totalsY + 32 > pageHeight - 20) {
+                doc.addPage();
+                totalsY = 20;
+            }
+
+            const totalsLabelX = pageWidth - margin - 64;
+            const totalsValueX = pageWidth - margin;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(107, 114, 128);
+            doc.text('Subtotal', totalsLabelX, totalsY);
+            doc.setTextColor(17, 24, 39);
+            doc.text(formatPdfBdt(data.subTotal), totalsValueX, totalsY, { align: 'right' });
+
+            totalsY += 5.5;
+            doc.setTextColor(107, 114, 128);
+            doc.text('Delivery Fee', totalsLabelX, totalsY);
+            doc.setTextColor(17, 24, 39);
+            doc.text(formatPdfBdt(data.deliveryFee), totalsValueX, totalsY, { align: 'right' });
+
+            totalsY += 3.5;
+            doc.setDrawColor(229, 231, 235);
+            doc.setLineWidth(0.3);
+            doc.line(totalsLabelX, totalsY, totalsValueX, totalsY);
+
+            totalsY += 6.5;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12);
+            doc.setTextColor(17, 24, 39);
+            doc.text('Grand Total', totalsLabelX, totalsY);
+            doc.text(formatPdfBdt(data.grandTotal), totalsValueX, totalsY, { align: 'right' });
+
+            // 6. Subtle Footer
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(107, 114, 128);
+            doc.text('Thank you for shopping with MHMart \u00B7 Cash on Delivery', pageWidth / 2, pageHeight - 14, { align: 'center' });
+
+            const orderIdSuffix = data.formattedOrderId ? `-${data.formattedOrderId}` : '';
+            doc.save(`MHMart-Receipt${orderIdSuffix}.pdf`);
         } catch {
             showToast('Unable to generate receipt PDF. Please try again.', 'error');
         } finally {
-            receiptEl.classList.remove('mh-exporting-pdf');
             btn.innerHTML = originalHtml;
             btn.disabled = false;
         }

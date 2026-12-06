@@ -1,3 +1,4 @@
+@using System.Text.Json
 @using MHMart.Models.Enums
 @model MHMart.ViewModels.OrderConfirmationViewModel
 @{
@@ -23,15 +24,34 @@
     var paymentMethodLabel = Model.PaymentMethod == "CashOnDelivery"
         ? "Cash on Delivery"
         : Model.PaymentMethod;
+
+    var receiptPayload = new
+    {
+        formattedOrderId = Model.FormattedOrderId,
+        orderDate = Model.OrderDateBdt.ToString("dd MMM yyyy, hh:mm tt"),
+        status = Model.Status.ToString(),
+        shippingName = Model.ShippingName,
+        shippingPhone = Model.ShippingPhone,
+        shippingAddress = Model.ShippingAddress,
+        deliveryZone = deliveryZoneLabel,
+        paymentMethod = paymentMethodLabel,
+        subTotal = Model.SubTotal,
+        deliveryFee = Model.DeliveryFee,
+        grandTotal = Model.GrandTotal,
+        items = Model.Items.Select(i => new
+        {
+            productName = i.ProductName,
+            unitPrice = i.UnitPrice,
+            quantity = i.Quantity,
+            lineTotal = i.LineTotal
+        })
+    };
+
+    string receiptJson = JsonSerializer.Serialize(receiptPayload);
 }
 
 <section class="mh-fade-up mh-receipt-shell py-2" aria-labelledby="mh-order-confirmed-heading">
-    <div id="mh-receipt-capture" class="mh-receipt-card p-4 p-md-5 mb-4">
-        <div class="mh-pdf-only-header">
-            <span class="fs-4 fw-bold text-dark">MHMart</span>
-            <span class="small text-uppercase fw-semibold mh-receipt-section-title">ORDER RECEIPT</span>
-        </div>
-
+    <div class="mh-receipt-card p-4 p-md-5 mb-4">
         <div class="text-center mb-4">
             <div class="mh-receipt-check mx-auto mb-3" aria-hidden="true">
                 <i class="bi bi-check-lg"></i>
@@ -61,7 +81,7 @@
             </div>
         </div>
 
-        <div class="row g-3 mb-4 mh-receipt-shipping-grid">
+        <div class="row g-3 mb-4">
             <div class="col-12 col-md-6">
                 <div class="mh-receipt-info-box p-3 p-sm-4 h-100">
                     <h2 class="h6 fw-bold text-uppercase mh-receipt-section-title mb-3">Shipping Address</h2>
@@ -115,7 +135,7 @@
             </div>
         </div>
 
-        <div class="d-flex justify-content-end mh-receipt-totals-wrap">
+        <div class="d-flex justify-content-end">
             <div class="mh-receipt-totals">
                 <div class="d-flex align-items-center justify-content-between py-1">
                     <span class="text-muted small">Subtotal</span>
@@ -142,8 +162,7 @@
         </a>
         <button type="button"
                 class="btn btn-mh-outline px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2"
-                data-save-receipt
-                data-receipt-filename="MHMart-Receipt-@Model.FormattedOrderId">
+                data-save-receipt>
             <i class="bi bi-download" aria-hidden="true"></i>
             <span>Save Receipt</span>
         </button>
@@ -155,6 +174,9 @@
     </div>
 </section>
 
+<script type="application/json" id="mh-receipt-data">@Html.Raw(receiptJson)</script>
+
 @section Scripts {
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 }
