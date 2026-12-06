@@ -120,7 +120,7 @@
             }
             else
             {
-                <form asp-controller="Cart" asp-action="AddToCart" method="post" class="mh-details-purchase-box p-3 p-sm-4 mb-4">
+                <form asp-controller="Cart" asp-action="AddToCart" method="post" class="mh-details-purchase-box p-3 p-sm-4 mb-4" data-ajax-add-to-cart>
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="productId" value="@Model.Id" />
 

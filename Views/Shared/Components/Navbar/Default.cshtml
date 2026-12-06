@@ -18,7 +18,7 @@
         <div class="d-flex align-items-center gap-2 d-lg-none">
             <a href="/Cart" class="mh-cart-link" aria-label="Shopping cart, @Model.CartItemCount items">
                 <i class="bi bi-bag" aria-hidden="true"></i>
-                <span class="@cartBadgeClass">@Model.CartItemCount</span>
+                <span class="@cartBadgeClass" data-cart-badge>@Model.CartItemCount</span>
             </a>
             <button class="navbar-toggler mh-navbar-toggler"
                     type="button"
@@ -83,7 +83,7 @@
                         <a href="/Cart" class="mh-cart-link" aria-label="Shopping cart, @Model.CartItemCount items">
                             <i class="bi bi-bag" aria-hidden="true"></i>
                             <span class="d-none d-xl-inline">Cart</span>
-                            <span class="@cartBadgeClass">@Model.CartItemCount</span>
+                            <span class="@cartBadgeClass" data-cart-badge>@Model.CartItemCount</span>
                         </a>
                     </li>
 

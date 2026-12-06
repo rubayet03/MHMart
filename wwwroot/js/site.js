@@ -257,4 +257,158 @@ document.addEventListener('DOMContentLoaded', () => {
 
         syncButtons(lastSubmittedQty);
     });
+
+    const getToastContainer = () => {
+        let container = document.querySelector('.mh-toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.className = 'mh-toast-container';
+            container.setAttribute('aria-live', 'polite');
+            container.setAttribute('aria-atomic', 'false');
+            document.body.appendChild(container);
+        }
+        return container;
+    };
+
+    const showToast = (message, type = 'success') => {
+        if (!message) {
+            return;
+        }
+
+        const normalizedType = type === 'warning' || type === 'error' ? type : 'success';
+        const iconMap = {
+            success: 'bi-check-circle-fill',
+            warning: 'bi-exclamation-triangle-fill',
+            error: 'bi-x-circle-fill'
+        };
+
+        const container = getToastContainer();
+        const toast = document.createElement('div');
+        toast.className = `mh-toast mh-toast-${normalizedType}`;
+        toast.setAttribute('role', normalizedType === 'error' ? 'alert' : 'status');
+
+        const icon = document.createElement('i');
+        icon.className = `bi ${iconMap[normalizedType]} mh-toast-icon`;
+        icon.setAttribute('aria-hidden', 'true');
+
+        const text = document.createElement('div');
+        text.className = 'mh-toast-message';
+        text.textContent = message;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'mh-toast-close';
+        closeBtn.setAttribute('aria-label', 'Dismiss notification');
+        closeBtn.innerHTML = '&times;';
+
+        toast.appendChild(icon);
+        toast.appendChild(text);
+        toast.appendChild(closeBtn);
+        container.appendChild(toast);
+
+        window.requestAnimationFrame(() => {
+            toast.classList.add('mh-toast-show');
+        });
+
+        let dismissed = false;
+        let dismissTimer = null;
+
+        const dismiss = () => {
+            if (dismissed) {
+                return;
+            }
+            dismissed = true;
+            if (dismissTimer) {
+                window.clearTimeout(dismissTimer);
+                dismissTimer = null;
+            }
+            toast.classList.remove('mh-toast-show');
+            window.setTimeout(() => {
+                toast.remove();
+            }, 240);
+        };
+
+        closeBtn.addEventListener('click', dismiss);
+        dismissTimer = window.setTimeout(dismiss, 3500);
+    };
+
+    const updateCartBadges = (cartCount) => {
+        const count = Number.parseInt(String(cartCount), 10);
+        if (Number.isNaN(count) || count < 0) {
+            return;
+        }
+
+        const badges = document.querySelectorAll('[data-cart-badge]');
+        badges.forEach((badge) => {
+            badge.textContent = String(count);
+            if (count > 0) {
+                badge.classList.remove('d-none');
+            }
+            badge.classList.toggle('has-items', count > 0);
+            badge.classList.remove('mh-badge-pop');
+            void badge.offsetWidth;
+            badge.classList.add('mh-badge-pop');
+
+            const link = badge.closest('.mh-cart-link');
+            if (link) {
+                link.setAttribute('aria-label', `Shopping cart, ${count} ${count === 1 ? 'item' : 'items'}`);
+            }
+        });
+    };
+
+    document.addEventListener('submit', async (event) => {
+        const form = event.target instanceof Element
+            ? event.target.closest('form[data-ajax-add-to-cart]')
+            : null;
+
+        if (!form) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (form.dataset.submitting === 'true') {
+            return;
+        }
+
+        const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+        form.dataset.submitting = 'true';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.toLowerCase().includes('application/json')) {
+                throw new Error('Non-JSON response');
+            }
+
+            const data = await response.json();
+            if (!data || typeof data.cartCount !== 'number') {
+                throw new Error('Invalid cart JSON payload');
+            }
+
+            updateCartBadges(data.cartCount);
+            showToast(data.message, data.type);
+        } catch {
+            form.submit();
+        } finally {
+            delete form.dataset.submitting;
+            if (submitBtn) {
+                submitBtn.disabled = false;
+            }
+        }
+    });
 });

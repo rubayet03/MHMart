@@ -64,6 +64,27 @@ public class CartController : Controller
         }
 
         var result = await _cartService.AddAsync(productId, quantity);
+
+        bool isAjax = string.Equals(
+            Request.Headers["X-Requested-With"],
+            "XMLHttpRequest",
+            StringComparison.OrdinalIgnoreCase);
+
+        if (isAjax)
+        {
+            string type = result.IsWarning
+                ? "warning"
+                : (result.Success ? "success" : "error");
+
+            return Json(new
+            {
+                success = result.Success,
+                type,
+                message = result.Message ?? string.Empty,
+                cartCount = _cartService.GetItemCount()
+            });
+        }
+
         FlashCartResult(result);
 
         if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))

@@ -58,7 +58,7 @@
 
                 @if (product.StockQuantity > 0)
                 {
-                    <form asp-controller="Cart" asp-action="AddToCart" method="post" class="flex-fill m-0">
+                    <form asp-controller="Cart" asp-action="AddToCart" method="post" class="flex-fill m-0" data-ajax-add-to-cart>
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="productId" value="@product.Id" />
                         <input type="hidden" name="quantity" value="1" />
