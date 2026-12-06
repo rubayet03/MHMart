@@ -1,0 +1,220 @@
+@model MHMart.ViewModels.AdminProductListViewModel
+@{
+    ViewData["Title"] = "Manage Products";
+    bool hasSearch = !string.IsNullOrWhiteSpace(Model.SearchQuery);
+}
+
+<section class="mh-fade-up mh-admin-page" aria-labelledby="mh-admin-products-title">
+    @await Html.PartialAsync("_AdminNav")
+
+    <header class="mh-admin-header d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3 mb-4">
+        <div>
+            <p class="mh-admin-eyebrow mb-1">Catalog Inventory</p>
+            <h1 id="mh-admin-products-title" class="mh-admin-title mb-1">Products</h1>
+            <p class="mh-admin-subtitle mb-0">
+                @if (hasSearch)
+                {
+                    <span>
+                        <strong class="price-bdt">@Model.TotalCount.ToString("N0")</strong>
+                        @(Model.TotalCount == 1 ? "matching product" : "matching products") for &ldquo;@Model.SearchQuery&rdquo;
+                    </span>
+                }
+                else
+                {
+                    <span>
+                        <strong class="price-bdt">@Model.TotalCount.ToString("N0")</strong>
+                        @(Model.TotalCount == 1 ? "product" : "products") across active and inactive listings
+                    </span>
+                }
+            </p>
+        </div>
+
+        <a href="/Admin/CreateProduct"
+           class="btn btn-mh-primary d-inline-flex align-items-center gap-2 align-self-start align-self-sm-auto px-3 py-2">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>New Product</span>
+        </a>
+    </header>
+
+    <div class="mh-admin-card mb-4">
+        <div class="mh-admin-search-bar">
+            <form method="get" action="/Admin/Products" class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
+                <div class="input-group mh-search-group flex-grow-1">
+                    <span class="input-group-text bg-transparent border-0 text-muted pe-1">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                    </span>
+                    <input type="search"
+                           name="searchQuery"
+                           value="@Model.SearchQuery"
+                           maxlength="100"
+                           class="form-control mh-search-input ps-2"
+                           placeholder="Search products by name..."
+                           aria-label="Search products by name" />
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="submit" class="btn btn-mh-primary px-4">
+                        Search
+                    </button>
+                    @if (hasSearch)
+                    {
+                        <a href="/Admin/Products" class="btn btn-mh-outline px-3">
+                            Clear
+                        </a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="mh-admin-card">
+        @if (Model.Products.Count == 0)
+        {
+            <div class="mh-admin-empty text-center py-5 px-3">
+                <i class="bi bi-box-seam mh-admin-state-icon mb-2 d-block" aria-hidden="true"></i>
+                @if (hasSearch)
+                {
+                    <p class="fw-medium mb-1">No products matched &ldquo;@Model.SearchQuery&rdquo;.</p>
+                    <p class="text-muted small mb-3">Try a different keyword or clear the search filter.</p>
+                    <a href="/Admin/Products" class="btn btn-sm btn-mh-outline px-3">
+                        Clear search
+                    </a>
+                }
+                else
+                {
+                    <p class="fw-medium mb-1">No products in the catalog yet.</p>
+                    <p class="text-muted small mb-3">Add your first product to start selling on MHMart.</p>
+                    <a href="/Admin/CreateProduct" class="btn btn-sm btn-mh-primary px-3">
+                        New Product
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive mh-admin-table-wrap">
+                <table class="table mh-admin-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="text-end">Price</th>
+                            <th scope="col">Stock</th>
+                            <th scope="col">Featured</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Products)
+                        {
+                            string thumbUrl = string.IsNullOrWhiteSpace(item.ImageUrl)
+                                ? "/images/products/placeholder.jpg"
+                                : item.ImageUrl;
+
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="mh-admin-product-thumb flex-shrink-0">
+                                            <img src="@thumbUrl"
+                                                 alt="@item.Name"
+                                                 loading="lazy"
+                                                 onerror="this.onerror=null;this.src='/images/products/placeholder.jpg';" />
+                                        </div>
+                                        <span class="fw-semibold text-dark">@item.Name</span>
+                                    </div>
+                                </td>
+                                <td class="text-muted text-nowrap">@item.CategoryName</td>
+                                <td class="text-end price-bdt text-nowrap">৳ @item.Price.ToString("N2")</td>
+                                <td class="text-nowrap">
+                                    <div class="d-inline-flex align-items-center gap-2">
+                                        <span class="price-bdt fw-semibold">@item.StockQuantity</span>
+                                        @if (item.StockQuantity == 0)
+                                        {
+                                            <span class="mh-badge-danger">Out of Stock</span>
+                                        }
+                                        else if (item.StockQuantity <= Model.LowStockThreshold)
+                                        {
+                                            <span class="mh-badge-warning">Low Stock</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="text-nowrap">
+                                    @if (item.IsFeatured)
+                                    {
+                                        <span class="mh-badge-info">Featured</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">&mdash;</span>
+                                    }
+                                </td>
+                                <td class="text-nowrap">
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="mh-badge-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="mh-badge-neutral">Inactive</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                                        <a href="/Admin/EditProduct/@item.Id"
+                                           class="btn btn-sm btn-mh-outline px-3">
+                                            Edit
+                                        </a>
+
+                                        @if (item.IsActive)
+                                        {
+                                            <form asp-controller="Admin"
+                                                  asp-action="DeleteProduct"
+                                                  asp-route-id="@item.Id"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Deactivate this product? It will be hidden from the storefront and removed from active carts.');">
+                                                @Html.AntiForgeryToken()
+                                                @if (!string.IsNullOrEmpty(Model.SearchQuery))
+                                                {
+                                                    <input type="hidden" name="searchQuery" value="@Model.SearchQuery" />
+                                                }
+                                                @if (Model.Pagination.CurrentPage > 1)
+                                                {
+                                                    <input type="hidden" name="page" value="@Model.Pagination.CurrentPage" />
+                                                }
+                                                <button type="submit" class="btn btn-sm mh-admin-btn-danger-outline px-3">
+                                                    Deactivate
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-mh-outline px-3"
+                                                    disabled
+                                                    aria-disabled="true">
+                                                Inactive
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @if (Model.Pagination.TotalPages > 1)
+    {
+        <div class="mt-4 d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
+            <p class="small text-muted mb-0">
+                Showing <span class="price-bdt">@Model.Pagination.FirstItemIndex&ndash;@Model.Pagination.LastItemIndex</span>
+                of <span class="price-bdt">@Model.Pagination.TotalItems</span> products
+            </p>
+            @await Html.PartialAsync("_Pagination", Model.Pagination)
+        </div>
+    }
+</section>

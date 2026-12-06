@@ -8,6 +8,7 @@ namespace MHMart.Controllers;
 [Authorize(Roles = "Admin")]
 public class AdminController : Controller
 {
+    private const string PlaceholderImageUrl = "/images/products/placeholder.jpg";
     private static readonly TimeSpan BdOffset = TimeSpan.FromHours(6);
     private static readonly HashSet<string> AllowedPeriods = new(StringComparer.Ordinal)
     {
@@ -18,13 +19,19 @@ public class AdminController : Controller
 
     private readonly IAnalyticsService _analyticsService;
     private readonly ICategoryService _categoryService;
+    private readonly IProductService _productService;
+    private readonly IConfiguration _configuration;
 
     public AdminController(
         IAnalyticsService analyticsService,
-        ICategoryService categoryService)
+        ICategoryService categoryService,
+        IProductService productService,
+        IConfiguration configuration)
     {
         _analyticsService = analyticsService;
         _categoryService = categoryService;
+        _productService = productService;
+        _configuration = configuration;
     }
 
     [HttpGet]
@@ -196,5 +203,93 @@ public class AdminController : Controller
         }
 
         return RedirectToAction(nameof(Categories));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Products(string? searchQuery, int page = 1)
+    {
+        string? normalizedQuery = NormalizeSearchQuery(searchQuery);
+        page = Math.Max(1, page);
+
+        int pageSize = _configuration.GetValue("AdminPageSize", 15);
+        int lowStockThreshold = _configuration.GetValue("LowStockThreshold", 5);
+
+        var pagedProducts = await _productService.ListAdminAsync(normalizedQuery, page);
+        if (pagedProducts.TotalPages > 0 && page > pagedProducts.TotalPages)
+        {
+            page = pagedProducts.TotalPages;
+            pagedProducts = await _productService.ListAdminAsync(normalizedQuery, page);
+        }
+
+        var routeValues = new Dictionary<string, string?>();
+        if (!string.IsNullOrEmpty(normalizedQuery))
+        {
+            routeValues["searchQuery"] = normalizedQuery;
+        }
+
+        var viewModel = new AdminProductListViewModel
+        {
+            Products = pagedProducts.Items
+                .Select(p => new AdminProductListItemViewModel
+                {
+                    Id = p.Id,
+                    Name = p.Name,
+                    CategoryName = p.Category?.Name ?? string.Empty,
+                    Price = p.Price,
+                    StockQuantity = p.StockQuantity,
+                    ImageUrl = string.IsNullOrWhiteSpace(p.ImageUrl) ? PlaceholderImageUrl : p.ImageUrl,
+                    IsFeatured = p.IsFeatured,
+                    IsActive = p.IsActive
+                })
+                .ToList(),
+            SearchQuery = normalizedQuery,
+            LowStockThreshold = lowStockThreshold,
+            TotalCount = pagedProducts.TotalCount,
+            Pagination = new PaginationViewModel
+            {
+                CurrentPage = pagedProducts.TotalPages == 0 ? 1 : page,
+                TotalPages = pagedProducts.TotalPages,
+                TotalItems = pagedProducts.TotalCount,
+                PageSize = pagedProducts.PageSize > 0 ? pagedProducts.PageSize : pageSize,
+                Action = nameof(Products),
+                Controller = "Admin",
+                RouteValues = routeValues
+            }
+        };
+
+        return View(viewModel);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteProduct(int id, string? searchQuery, int page = 1)
+    {
+        bool found = await _productService.DeactivateAsync(id);
+        if (!found)
+        {
+            TempData["Error"] = "Product not found.";
+        }
+        else
+        {
+            TempData["Success"] = "Product deactivated. It is now hidden from the storefront.";
+        }
+
+        string? normalizedQuery = NormalizeSearchQuery(searchQuery);
+        return RedirectToAction(nameof(Products), new
+        {
+            searchQuery = normalizedQuery,
+            page = page > 1 ? (int?)page : null
+        });
+    }
+
+    private static string? NormalizeSearchQuery(string? searchQuery)
+    {
+        if (string.IsNullOrWhiteSpace(searchQuery))
+        {
+            return null;
+        }
+
+        string trimmed = searchQuery.Trim();
+        return trimmed.Length > 100 ? trimmed[..100] : trimmed;
     }
 }
