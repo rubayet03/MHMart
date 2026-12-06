@@ -26,12 +26,10 @@
 }
 
 <section class="mh-fade-up mh-receipt-shell py-2" aria-labelledby="mh-order-confirmed-heading">
-    <div class="mh-receipt-card p-4 p-md-5 mb-4">
-        <div class="d-none d-print-block mh-receipt-print-header pb-3 mb-4">
-            <div class="d-flex align-items-baseline justify-content-between">
-                <span class="fs-4 fw-bold tracking-tight">MHMart</span>
-                <span class="small text-uppercase fw-semibold mh-receipt-section-title">Order Receipt</span>
-            </div>
+    <div id="mh-receipt-capture" class="mh-receipt-card p-4 p-md-5 mb-4">
+        <div class="mh-pdf-only-header">
+            <span class="fs-4 fw-bold text-dark">MHMart</span>
+            <span class="small text-uppercase fw-semibold mh-receipt-section-title">ORDER RECEIPT</span>
         </div>
 
         <div class="text-center mb-4">
@@ -136,7 +134,7 @@
         </div>
     </div>
 
-    <div class="d-print-none d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-center gap-3">
+    <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-center gap-3">
         <a asp-controller="Account"
            asp-action="OrderHistory"
            class="btn btn-mh-primary px-4 py-2 text-center">
@@ -144,9 +142,10 @@
         </a>
         <button type="button"
                 class="btn btn-mh-outline px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2"
-                data-print-receipt>
-            <i class="bi bi-printer" aria-hidden="true"></i>
-            <span>Print Receipt</span>
+                data-save-receipt
+                data-receipt-filename="MHMart-Receipt-@Model.FormattedOrderId">
+            <i class="bi bi-download" aria-hidden="true"></i>
+            <span>Save Receipt</span>
         </button>
         <a asp-controller="Products"
            asp-action="Index"
@@ -155,3 +154,7 @@
         </a>
     </div>
 </section>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+}

@@ -503,15 +503,48 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    document.addEventListener('click', (event) => {
-        const printTrigger = event.target instanceof Element
-            ? event.target.closest('[data-print-receipt]')
+    document.addEventListener('click', async (event) => {
+        const btn = event.target instanceof Element
+            ? event.target.closest('[data-save-receipt]')
             : null;
 
-        if (!printTrigger) {
+        if (!btn) {
             return;
         }
 
-        window.print();
+        const receiptEl = document.getElementById('mh-receipt-capture');
+        if (!receiptEl || btn.disabled) {
+            return;
+        }
+
+        if (typeof window.html2pdf === 'undefined') {
+            showToast('PDF export is currently unavailable. Please try again in a moment.', 'error');
+            return;
+        }
+
+        const filename = btn.dataset.receiptFilename || 'MHMart-Receipt';
+        const originalHtml = btn.innerHTML;
+
+        btn.disabled = true;
+        btn.textContent = 'Saving PDF...';
+        receiptEl.classList.add('mh-exporting-pdf');
+
+        try {
+            const opt = {
+                margin: [10, 10, 10, 10],
+                filename: `${filename}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+            await window.html2pdf().set(opt).from(receiptEl).save();
+        } catch {
+            showToast('Unable to generate receipt PDF. Please try again.', 'error');
+        } finally {
+            receiptEl.classList.remove('mh-exporting-pdf');
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+        }
     });
 });
