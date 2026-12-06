@@ -1,0 +1,39 @@
+@model MHMart.ViewModels.AdminProductFormViewModel
+@{
+    ViewData["Title"] = "New Product";
+}
+
+<section class="mh-fade-up mh-admin-page" aria-labelledby="mh-admin-create-product-title">
+    @await Html.PartialAsync("_AdminNav")
+
+    <div class="mb-3">
+        <a asp-controller="Admin"
+           asp-action="Products"
+           class="mh-admin-back-link d-inline-flex align-items-center gap-1 small">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Back to Products</span>
+        </a>
+    </div>
+
+    <header class="mh-admin-header mb-4">
+        <p class="mh-admin-eyebrow mb-1">Catalog Inventory</p>
+        <h1 id="mh-admin-create-product-title" class="mh-admin-title mb-1">New Product</h1>
+        <p class="mh-admin-subtitle mb-0">
+            Add a new product with pricing, stock quantity, and media.
+        </p>
+    </header>
+
+    <form asp-controller="Admin"
+          asp-action="CreateProduct"
+          method="post"
+          enctype="multipart/form-data"
+          novalidate>
+        @Html.AntiForgeryToken()
+        @await Html.PartialAsync("_ProductFormFields", Model)
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/admin-product-form.js" asp-append-version="true"></script>
+}

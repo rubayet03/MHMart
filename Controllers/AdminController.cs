@@ -2,6 +2,8 @@ using MHMart.Services;
 using MHMart.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 namespace MHMart.Controllers;
 
@@ -9,12 +11,21 @@ namespace MHMart.Controllers;
 public class AdminController : Controller
 {
     private const string PlaceholderImageUrl = "/images/products/placeholder.jpg";
+    private const long MaxProductImageBytes = 2 * 1024 * 1024;
     private static readonly TimeSpan BdOffset = TimeSpan.FromHours(6);
     private static readonly HashSet<string> AllowedPeriods = new(StringComparer.Ordinal)
     {
         "weekly",
         "monthly",
         "yearly"
+    };
+    private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".webp"
+    };
+    private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg", "image/png", "image/webp"
     };
 
     private readonly IAnalyticsService _analyticsService;
@@ -280,6 +291,214 @@ public class AdminController : Controller
             searchQuery = normalizedQuery,
             page = page > 1 ? (int?)page : null
         });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> CreateProduct()
+    {
+        var model = new AdminProductFormViewModel
+        {
+            IsActive = true
+        };
+        await PopulateCategoriesAsync(model);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateProduct(AdminProductFormViewModel model)
+    {
+        ValidateImageInputs(model);
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateCategoriesAsync(model);
+            return View(model);
+        }
+
+        string trimmedName = (model.Name ?? string.Empty).Trim();
+        var request = BuildProductSaveRequest(model, id: null, trimmedName);
+        var result = await _productService.CreateAsync(request);
+
+        if (!result.Success)
+        {
+            AddProductSaveError(result.ErrorMessage ?? "Unable to create product.");
+            await PopulateCategoriesAsync(model);
+            return View(model);
+        }
+
+        TempData["Success"] = $"Product \"{trimmedName}\" created.";
+        return RedirectToAction(nameof(Products));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditProduct(int id)
+    {
+        var product = await _productService.GetByIdAsync(id, includeInactive: true);
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        var model = new AdminProductFormViewModel
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Description = product.Description,
+            Price = product.Price,
+            StockQuantity = product.StockQuantity,
+            CategoryId = product.CategoryId,
+            IsFeatured = product.IsFeatured,
+            IsActive = product.IsActive,
+            ImageUrl = product.ImageUrl,
+            ExistingImageUrl = product.ImageUrl
+        };
+
+        await PopulateCategoriesAsync(model);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditProduct(int id, AdminProductFormViewModel model)
+    {
+        if (model.Id != 0 && id != model.Id)
+        {
+            return BadRequest();
+        }
+
+        model.Id = id;
+        ValidateImageInputs(model);
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateCategoriesAsync(model);
+            return View(model);
+        }
+
+        string trimmedName = (model.Name ?? string.Empty).Trim();
+        var request = BuildProductSaveRequest(model, id: id, trimmedName);
+
+        ProductSaveResult result;
+        try
+        {
+            result = await _productService.UpdateAsync(request);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = "Product was modified by another user. Reload and try again.";
+            return RedirectToAction(nameof(EditProduct), new { id });
+        }
+
+        if (!result.Success)
+        {
+            string errorMessage = result.ErrorMessage ?? "Unable to update product.";
+
+            if (string.Equals(errorMessage, "Product not found.", StringComparison.Ordinal))
+            {
+                return NotFound();
+            }
+
+            if (errorMessage.Contains("modified by another user", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = errorMessage;
+                return RedirectToAction(nameof(EditProduct), new { id });
+            }
+
+            AddProductSaveError(errorMessage);
+            await PopulateCategoriesAsync(model);
+            return View(model);
+        }
+
+        TempData["Success"] = $"Product \"{trimmedName}\" updated.";
+        return RedirectToAction(nameof(Products));
+    }
+
+    private async Task PopulateCategoriesAsync(AdminProductFormViewModel model)
+    {
+        var categories = await _categoryService.GetAllAsync();
+        model.Categories = categories
+            .Select(c => new SelectListItem
+            {
+                Value = c.Id.ToString(),
+                Text = c.Name,
+                Selected = c.Id == model.CategoryId
+            })
+            .ToList();
+    }
+
+    private void ValidateImageInputs(AdminProductFormViewModel model)
+    {
+        if (model.ImageFile is { Length: > 0 } file)
+        {
+            if (file.Length > MaxProductImageBytes)
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), "Image file size must not exceed 2 MB.");
+            }
+
+            string ext = Path.GetExtension(file.FileName);
+            if (string.IsNullOrWhiteSpace(ext) || !AllowedImageExtensions.Contains(ext))
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), "Only .jpg, .jpeg, .png, and .webp images are allowed.");
+            }
+
+            if (string.IsNullOrWhiteSpace(file.ContentType) || !AllowedImageContentTypes.Contains(file.ContentType))
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), "Invalid image content type.");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(model.ImageUrl))
+        {
+            string trimmedUrl = model.ImageUrl.Trim();
+            bool isValidScheme =
+                trimmedUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                trimmedUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                trimmedUrl.StartsWith("/", StringComparison.Ordinal);
+
+            if (!isValidScheme)
+            {
+                ModelState.AddModelError(nameof(model.ImageUrl), "Image URL must start with http://, https://, or /.");
+            }
+        }
+    }
+
+    private static ProductSaveRequest BuildProductSaveRequest(
+        AdminProductFormViewModel model,
+        int? id,
+        string trimmedName) => new()
+        {
+            Id = id,
+            Name = trimmedName,
+            Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
+            Price = model.Price,
+            StockQuantity = model.StockQuantity,
+            CategoryId = model.CategoryId,
+            IsFeatured = model.IsFeatured,
+            IsActive = model.IsActive,
+            ImageUrl = string.IsNullOrWhiteSpace(model.ImageUrl) ? null : model.ImageUrl.Trim(),
+            ImageFile = model.ImageFile
+        };
+
+    private void AddProductSaveError(string errorMessage)
+    {
+        if (errorMessage.Contains("category", StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(AdminProductFormViewModel.CategoryId), errorMessage);
+        }
+        else if (errorMessage.Contains("Image URL", StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(AdminProductFormViewModel.ImageUrl), errorMessage);
+        }
+        else if (errorMessage.Contains("image", StringComparison.OrdinalIgnoreCase) ||
+                 errorMessage.Contains(".jpg", StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(AdminProductFormViewModel.ImageFile), errorMessage);
+        }
+        else
+        {
+            ModelState.AddModelError(string.Empty, errorMessage);
+        }
     }
 
     private static string? NormalizeSearchQuery(string? searchQuery)

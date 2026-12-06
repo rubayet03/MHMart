@@ -2147,6 +2147,35 @@ a:hover {
   display: block;
 }
 
+.mh-admin-currency-prefix {
+  background-color: var(--mh-surface-muted);
+  border-color: var(--mh-border-strong);
+  color: var(--mh-ink);
+}
+
+.mh-admin-image-preview {
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  border-radius: var(--mh-radius-sm);
+  border: 1px solid var(--mh-border);
+  background-color: var(--mh-surface-muted);
+  overflow: hidden;
+}
+
+.mh-admin-image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mh-admin-switch-panel {
+  background-color: var(--mh-canvas);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-sm);
+  padding: 0.9rem 1rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mh-admin-nav-link,
   .mh-admin-kpi-card,

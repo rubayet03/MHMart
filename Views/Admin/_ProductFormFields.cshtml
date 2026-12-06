@@ -1,0 +1,162 @@
+@model MHMart.ViewModels.AdminProductFormViewModel
+@{
+    bool isEdit = Model.Id > 0;
+    const string placeholderUrl = "/images/products/placeholder.jpg";
+    string previewUrl = !string.IsNullOrWhiteSpace(Model.ExistingImageUrl)
+        ? Model.ExistingImageUrl
+        : (!string.IsNullOrWhiteSpace(Model.ImageUrl) ? Model.ImageUrl : placeholderUrl);
+}
+
+<input type="hidden" asp-for="ExistingImageUrl" />
+<div asp-validation-summary="ModelOnly" class="alert mh-alert mh-alert-danger mb-4" role="alert"></div>
+
+<div class="row g-4 align-items-start">
+    <div class="col-12 col-lg-8">
+        <div class="mh-admin-card">
+            <div class="mh-admin-card-header">
+                <h2 class="mh-admin-card-title mb-1">Product Details</h2>
+                <p class="mh-admin-card-subtitle mb-0">
+                    Core catalog information, pricing, and inventory levels.
+                </p>
+            </div>
+
+            <div class="mh-admin-form-body">
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label fw-medium"></label>
+                    <input asp-for="Name"
+                           class="form-control"
+                           maxlength="150"
+                           placeholder="e.g., Fresh Deshi Tomato (1 kg)"
+                           autocomplete="off" />
+                    <span asp-validation-for="Name" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CategoryId" class="form-label fw-medium"></label>
+                    <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                        <option value="">-- Select a category --</option>
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label fw-medium"></label>
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"
+                              maxlength="1000"
+                              placeholder="Optional product description, sourcing notes, or pack details..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="Price" class="form-label fw-medium"></label>
+                        <div class="input-group">
+                            <span class="input-group-text mh-admin-currency-prefix price-bdt">৳</span>
+                            <input asp-for="Price"
+                                   type="number"
+                                   step="0.01"
+                                   min="0.01"
+                                   max="1000000"
+                                   class="form-control price-bdt"
+                                   placeholder="0.00" />
+                        </div>
+                        <span asp-validation-for="Price" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="StockQuantity" class="form-label fw-medium"></label>
+                        <input asp-for="StockQuantity"
+                               type="number"
+                               step="1"
+                               min="0"
+                               max="100000"
+                               class="form-control price-bdt"
+                               placeholder="0" />
+                        <span asp-validation-for="StockQuantity" class="text-danger small mt-1 d-block"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="mh-admin-card mb-4">
+            <div class="mh-admin-card-header">
+                <h2 class="mh-admin-card-title mb-1">Media &amp; Status</h2>
+                <p class="mh-admin-card-subtitle mb-0">
+                    Product image and storefront visibility.
+                </p>
+            </div>
+
+            <div class="mh-admin-form-body">
+                <div class="mh-admin-image-preview mb-3">
+                    <img id="productImagePreview"
+                         src="@previewUrl"
+                         data-placeholder="@placeholderUrl"
+                         data-existing="@previewUrl"
+                         alt="Product image preview" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ImageFile" class="form-label fw-medium"></label>
+                    <input asp-for="ImageFile"
+                           type="file"
+                           class="form-control"
+                           accept=".jpg,.jpeg,.png,.webp"
+                           data-product-image-file />
+                    <div class="form-text">
+                        JPG, PNG, or WEBP &middot; Max 2 MB &middot; Overrides URL if both provided
+                    </div>
+                    <span asp-validation-for="ImageFile" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="ImageUrl" class="form-label fw-medium"></label>
+                    <input asp-for="ImageUrl"
+                           class="form-control"
+                           maxlength="500"
+                           placeholder="https://... or /images/products/..."
+                           autocomplete="off"
+                           data-product-image-url />
+                    <span asp-validation-for="ImageUrl" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="mh-admin-switch-panel">
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="IsFeatured" class="form-check-input" role="switch" />
+                        <label asp-for="IsFeatured" class="form-check-label fw-medium"></label>
+                        <div class="form-text">Highlight on the storefront homepage.</div>
+                    </div>
+
+                    <div class="form-check form-switch mb-0">
+                        <input asp-for="IsActive" class="form-check-input" role="switch" />
+                        <label asp-for="IsActive" class="form-check-label fw-medium"></label>
+                        <div class="form-text">
+                            @if (isEdit)
+                            {
+                                <span>Uncheck to hide from storefront. Checking Active restores an inactive product to the storefront.</span>
+                            }
+                            else
+                            {
+                                <span>Uncheck to save as a hidden draft.</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-mh-primary py-2">
+                @(isEdit ? "Save Changes" : "Create Product")
+            </button>
+            <a asp-controller="Admin"
+               asp-action="Products"
+               class="btn btn-mh-outline py-2 text-center">
+                Cancel
+            </a>
+        </div>
+    </div>
+</div>
