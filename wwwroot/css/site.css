@@ -2259,6 +2259,97 @@ a:hover {
   }
 }
 
+/* Mock Payment Gateway */
+.mh-gateway-shell {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.mh-gateway-card {
+  background-color: var(--mh-surface);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-lg);
+}
+
+.mh-gateway-sandbox-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #92400E;
+  background-color: #FEF3C7;
+  border: 1px solid #FDE68A;
+  border-radius: 999px;
+}
+
+.mh-gateway-summary {
+  background-color: var(--mh-canvas);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-md);
+}
+
+.mh-gateway-total-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mh-ink-muted);
+}
+
+.mh-gateway-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.58rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--mh-ink-muted);
+  background-color: var(--mh-surface);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-sm);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mh-gateway-tab:hover {
+  border-color: var(--mh-border-strong);
+  color: var(--mh-ink);
+}
+
+.mh-gateway-tab.is-active {
+  color: var(--mh-accent);
+  background-color: var(--mh-accent-soft);
+  border-color: var(--mh-accent);
+  box-shadow: 0 0 0 1px var(--mh-accent);
+}
+
+.mh-gateway-tab:focus-visible {
+  outline: 2px solid var(--mh-accent);
+  outline-offset: 2px;
+}
+
+.mh-gateway-panel {
+  background-color: var(--mh-canvas);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-md);
+}
+
+.mh-gateway-btn-fail {
+  background-color: var(--mh-surface);
+  border: 1px solid #FECACA;
+  border-radius: var(--mh-radius-sm);
+  color: #991B1B;
+  font-weight: 500;
+}
+
+.mh-gateway-btn-fail:hover {
+  background-color: #FEE2E2;
+  border-color: #FCA5A5;
+  color: #7F1D1D;
+}
+
 
 
 

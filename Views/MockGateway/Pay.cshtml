@@ -1,0 +1,192 @@
+@using System.Globalization
+@model MHMart.ViewModels.MockGatewayViewModel
+@{
+    ViewData["Title"] = "Online Payment Gateway";
+    var amountInvariant = Model.Amount.ToString(CultureInfo.InvariantCulture);
+    string itemCountLabel = Model.ItemCount == 1 ? "1 item" : $"{Model.ItemCount} items";
+}
+
+<section class="mh-gateway-shell mh-fade-up py-2" aria-labelledby="mh-gateway-heading">
+    <div class="mh-gateway-card p-4 p-md-5" data-mock-gateway>
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 pb-3 mb-4 border-bottom">
+            <div>
+                <h1 id="mh-gateway-heading" class="h4 fw-bold text-dark mb-1">MHPay Gateway</h1>
+                <p class="small text-muted mb-0">Simulated Payment Portal &middot; MHMart</p>
+            </div>
+            <span class="mh-gateway-sandbox-badge">SANDBOX MODE</span>
+        </div>
+
+        <div class="mh-gateway-summary p-3 p-md-4 mb-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-sm-7">
+                    <div class="fw-semibold text-dark">
+                        Order @Model.FormattedOrderId
+                        <span class="text-muted fw-normal">(@itemCountLabel)</span>
+                    </div>
+                    <div class="small text-muted mt-1 text-break">
+                        Transaction: <span class="fw-medium text-dark">@Model.TransactionId</span>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        Customer: <span class="fw-medium text-dark">@Model.CustomerName</span> (@Model.CustomerPhone)
+                    </div>
+                </div>
+                <div class="col-12 col-sm-5 text-sm-end">
+                    <div class="mh-gateway-total-label">TOTAL PAYABLE</div>
+                    <div class="price-bdt fs-3 fw-bold text-dark mt-1">
+                        ৳ @Model.Amount.ToString("N2")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <div class="small fw-semibold text-dark mb-2">Select Payment Channel</div>
+            <div class="row g-2" role="group" aria-label="Payment channels">
+                <div class="col-4">
+                    <button type="button"
+                            class="mh-gateway-tab is-active w-100"
+                            data-gateway-channel="bKash"
+                            aria-pressed="true">
+                        bKash
+                    </button>
+                </div>
+                <div class="col-4">
+                    <button type="button"
+                            class="mh-gateway-tab w-100"
+                            data-gateway-channel="Nagad"
+                            aria-pressed="false">
+                        Nagad
+                    </button>
+                </div>
+                <div class="col-4">
+                    <button type="button"
+                            class="mh-gateway-tab w-100"
+                            data-gateway-channel="Card"
+                            aria-pressed="false">
+                        Card
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mh-gateway-panel p-3 mb-4">
+            <div data-channel-panel="bKash">
+                <div class="row g-3">
+                    <div class="col-12 col-sm-7">
+                        <label for="mock-bkash-wallet" class="form-label small fw-medium mb-1">bKash Wallet Number</label>
+                        <input id="mock-bkash-wallet"
+                               type="text"
+                               class="form-control form-control-sm"
+                               value="@Model.CustomerPhone"
+                               autocomplete="off" />
+                    </div>
+                    <div class="col-12 col-sm-5">
+                        <label for="mock-bkash-pin" class="form-label small fw-medium mb-1">4-Digit PIN</label>
+                        <input id="mock-bkash-pin"
+                               type="password"
+                               class="form-control form-control-sm"
+                               value="1234"
+                               maxlength="4"
+                               autocomplete="off" />
+                    </div>
+                </div>
+                <p class="small text-muted mb-0 mt-2">
+                    Demo only &mdash; no real money is charged.
+                </p>
+            </div>
+
+            <div class="d-none" data-channel-panel="Nagad">
+                <div class="row g-3">
+                    <div class="col-12 col-sm-7">
+                        <label for="mock-nagad-wallet" class="form-label small fw-medium mb-1">Nagad Wallet Number</label>
+                        <input id="mock-nagad-wallet"
+                               type="text"
+                               class="form-control form-control-sm"
+                               value="@Model.CustomerPhone"
+                               autocomplete="off" />
+                    </div>
+                    <div class="col-12 col-sm-5">
+                        <label for="mock-nagad-pin" class="form-label small fw-medium mb-1">4-Digit PIN</label>
+                        <input id="mock-nagad-pin"
+                               type="password"
+                               class="form-control form-control-sm"
+                               value="1234"
+                               maxlength="4"
+                               autocomplete="off" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-none" data-channel-panel="Card">
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <label for="mock-card-number" class="form-label small fw-medium mb-1">Card Number</label>
+                        <input id="mock-card-number"
+                               type="text"
+                               class="form-control form-control-sm"
+                               value="4242 4242 4242 4242"
+                               autocomplete="off" />
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <label for="mock-card-expiry" class="form-label small fw-medium mb-1">Expiry</label>
+                        <input id="mock-card-expiry"
+                               type="text"
+                               class="form-control form-control-sm"
+                               value="12/29"
+                               autocomplete="off" />
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <label for="mock-card-cvv" class="form-label small fw-medium mb-1">CVV</label>
+                        <input id="mock-card-cvv"
+                               type="text"
+                               class="form-control form-control-sm"
+                               value="123"
+                               maxlength="4"
+                               autocomplete="off" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-grid gap-2">
+            <form asp-controller="Payment" asp-action="Success" method="post" data-gateway-action-form>
+                <input type="hidden" name="tran_id" value="@Model.TransactionId" />
+                <input type="hidden" name="status" value="VALID" />
+                <input type="hidden" name="channel" value="@Model.DefaultChannel" data-gateway-channel-input />
+                <input type="hidden" name="amount" value="@amountInvariant" />
+                <button type="submit" class="btn btn-mh-primary btn-lg w-100">
+                    Pay ৳ @Model.Amount.ToString("N2") (Simulate Success)
+                </button>
+            </form>
+
+            <div class="row g-2">
+                <div class="col-12 col-sm-6">
+                    <form asp-controller="Payment" asp-action="Fail" method="post" data-gateway-action-form>
+                        <input type="hidden" name="tran_id" value="@Model.TransactionId" />
+                        <input type="hidden" name="status" value="FAILED" />
+                        <input type="hidden" name="channel" value="@Model.DefaultChannel" data-gateway-channel-input />
+                        <input type="hidden" name="amount" value="@amountInvariant" />
+                        <button type="submit" class="btn mh-gateway-btn-fail w-100">
+                            Simulate Failure
+                        </button>
+                    </form>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <form asp-controller="Payment" asp-action="Cancel" method="post" data-gateway-action-form>
+                        <input type="hidden" name="tran_id" value="@Model.TransactionId" />
+                        <input type="hidden" name="status" value="CANCELLED" />
+                        <input type="hidden" name="channel" value="@Model.DefaultChannel" data-gateway-channel-input />
+                        <input type="hidden" name="amount" value="@amountInvariant" />
+                        <button type="submit" class="btn btn-mh-outline w-100">
+                            Cancel &amp; Return to Cart
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <p class="small text-muted text-center mb-0 mt-4 pt-3 border-top">
+            Local sandbox portal &mdash; posts verified callback payloads to MHMart using the same callback flow as SSLCommerz.
+        </p>
+    </div>
+</section>

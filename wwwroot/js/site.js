@@ -899,4 +899,75 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.disabled = false;
         }
     });
+
+    const mockGateway = document.querySelector('[data-mock-gateway]');
+    if (mockGateway) {
+        const channelButtons = mockGateway.querySelectorAll('[data-gateway-channel]');
+        const channelPanels = mockGateway.querySelectorAll('[data-channel-panel]');
+        const channelInputs = mockGateway.querySelectorAll('[data-gateway-channel-input]');
+        const actionForms = mockGateway.querySelectorAll('form[data-gateway-action-form]');
+        const submitButtons = mockGateway.querySelectorAll('form[data-gateway-action-form] button[type="submit"]');
+        const defaultButtonTexts = new Map();
+
+        submitButtons.forEach((btn) => {
+            defaultButtonTexts.set(btn, btn.textContent);
+        });
+
+        const selectChannel = (channel) => {
+            if (!channel) {
+                return;
+            }
+
+            channelButtons.forEach((btn) => {
+                const isActive = btn.dataset.gatewayChannel === channel;
+                btn.classList.toggle('is-active', isActive);
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+
+            channelPanels.forEach((panel) => {
+                const isMatch = panel.dataset.channelPanel === channel;
+                panel.classList.toggle('d-none', !isMatch);
+            });
+
+            channelInputs.forEach((input) => {
+                input.value = channel;
+            });
+        };
+
+        channelButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                selectChannel(btn.dataset.gatewayChannel);
+            });
+        });
+
+        actionForms.forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                if (mockGateway.dataset.submitting === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+
+                mockGateway.dataset.submitting = 'true';
+                const clickedBtn = form.querySelector('button[type="submit"]');
+                submitButtons.forEach((btn) => {
+                    btn.disabled = true;
+                });
+                if (clickedBtn) {
+                    clickedBtn.textContent = 'Processing...';
+                }
+            });
+        });
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                delete mockGateway.dataset.submitting;
+                submitButtons.forEach((btn) => {
+                    btn.disabled = false;
+                    if (defaultButtonTexts.has(btn)) {
+                        btn.textContent = defaultButtonTexts.get(btn);
+                    }
+                });
+            }
+        });
+    }
 });
