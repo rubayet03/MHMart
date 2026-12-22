@@ -21,9 +21,12 @@ public class AnalyticsService : IAnalyticsService
     {
         int totalProducts = await _db.Products.CountAsync(p => p.IsActive);
         int totalOrders = await _db.Orders.CountAsync();
-        int pendingOrders = await _db.Orders.CountAsync(o => o.Status == OrderStatus.Pending);
+        int pendingOrders = await _db.Orders.CountAsync(o =>
+            o.Status == OrderStatus.Pending &&
+            (o.PaymentMethod == "CashOnDelivery" || o.PaymentStatus == PaymentStatus.Paid));
         decimal totalRevenue = await _db.Orders
-            .Where(o => o.Status != OrderStatus.Cancelled)
+            .Where(o => o.Status != OrderStatus.Cancelled &&
+                        (o.PaymentMethod == "CashOnDelivery" || o.PaymentStatus == PaymentStatus.Paid))
             .SumAsync(o => (decimal?)o.GrandTotal) ?? 0m;
 
         return new DashboardSummaryDto(totalProducts, totalOrders, pendingOrders, totalRevenue);
@@ -99,7 +102,9 @@ public class AnalyticsService : IAnalyticsService
 
         var rows = await _db.Orders
             .AsNoTracking()
-            .Where(o => o.OrderDate >= fromUtc && o.Status != OrderStatus.Cancelled)
+            .Where(o => o.OrderDate >= fromUtc &&
+                        o.Status != OrderStatus.Cancelled &&
+                        (o.PaymentMethod == "CashOnDelivery" || o.PaymentStatus == PaymentStatus.Paid))
             .Select(o => new { o.OrderDate, o.GrandTotal })
             .ToListAsync();
 

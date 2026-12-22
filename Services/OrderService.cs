@@ -52,6 +52,24 @@ public class OrderService : IOrderService
         if (shippingAddress.Length > 300)
             return new PlaceOrderResult(false, ErrorMessage: "Shipping address must be 300 characters or fewer.");
 
+        string rawPaymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod)
+            ? "CashOnDelivery"
+            : request.PaymentMethod.Trim();
+
+        string paymentMethod;
+        if (rawPaymentMethod.Equals("CashOnDelivery", StringComparison.OrdinalIgnoreCase))
+        {
+            paymentMethod = "CashOnDelivery";
+        }
+        else if (rawPaymentMethod.Equals("OnlinePayment", StringComparison.OrdinalIgnoreCase))
+        {
+            paymentMethod = "OnlinePayment";
+        }
+        else
+        {
+            return new PlaceOrderResult(false, ErrorMessage: "Invalid payment method selected.");
+        }
+
         var cart = await _cartService.GetCartAsync();
         if (cart.IsEmpty)
         {
@@ -91,6 +109,11 @@ public class OrderService : IOrderService
         decimal deliveryFee = CalculateDeliveryFee(request.DeliveryZone);
         decimal grandTotal = subTotal + deliveryFee;
 
+        bool isOnline = paymentMethod == "OnlinePayment";
+        string? transactionId = isOnline
+            ? $"MHM-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}"
+            : null;
+
         var order = new Order
         {
             UserId = userId,
@@ -103,7 +126,11 @@ public class OrderService : IOrderService
             DeliveryFee = deliveryFee,
             SubTotal = subTotal,
             GrandTotal = grandTotal,
-            PaymentMethod = "CashOnDelivery"
+            PaymentMethod = paymentMethod,
+            PaymentStatus = isOnline ? PaymentStatus.Pending : PaymentStatus.Unpaid,
+            TransactionId = transactionId,
+            GatewayReference = null,
+            PaidAt = null
         };
 
         foreach (var item in cart.Items)
@@ -157,9 +184,12 @@ public class OrderService : IOrderService
         }
 
         await tx.CommitAsync();
-        _cartService.Clear();
+        if (!isOnline)
+        {
+            _cartService.Clear();
+        }
 
-        return new PlaceOrderResult(true, OrderId: order.Id);
+        return new PlaceOrderResult(true, OrderId: order.Id, TransactionId: order.TransactionId);
     }
 
     public async Task<List<Order>> GetUserOrdersAsync(string userId)
@@ -186,6 +216,143 @@ public class OrderService : IOrderService
         }
 
         return order;
+    }
+
+    public async Task<Order?> GetOrderByTransactionIdAsync(string transactionId)
+    {
+        if (string.IsNullOrWhiteSpace(transactionId))
+        {
+            return null;
+        }
+
+        string trimmed = transactionId.Trim();
+        return await _db.Orders
+            .AsNoTracking()
+            .Include(o => o.OrderItems)
+            .Include(o => o.User)
+            .FirstOrDefaultAsync(o => o.TransactionId == trimmed);
+    }
+
+    public async Task<PaymentFinalizationResult> FinalizeOnlinePaymentAsync(PaymentVerificationResult verification)
+    {
+        ArgumentNullException.ThrowIfNull(verification);
+
+        if (string.IsNullOrWhiteSpace(verification.TransactionId))
+        {
+            return new PaymentFinalizationResult
+            {
+                Succeeded = false,
+                ErrorMessage = "Missing transaction ID."
+            };
+        }
+
+        string tranId = verification.TransactionId.Trim();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+
+        try
+        {
+            var order = await _db.Orders
+                .Include(o => o.OrderItems)
+                .ThenInclude(i => i.Product)
+                .FirstOrDefaultAsync(o => o.TransactionId == tranId);
+
+            if (order is null)
+            {
+                return new PaymentFinalizationResult
+                {
+                    Succeeded = false,
+                    ErrorMessage = "Order not found for this transaction."
+                };
+            }
+
+            if (order.PaymentMethod == "CashOnDelivery")
+            {
+                return new PaymentFinalizationResult
+                {
+                    Succeeded = false,
+                    OrderId = order.Id,
+                    FinalPaymentStatus = order.PaymentStatus,
+                    ErrorMessage = "Cash on Delivery orders cannot be finalized via online payment callback."
+                };
+            }
+
+            if (order.PaymentStatus != PaymentStatus.Pending)
+            {
+                return new PaymentFinalizationResult
+                {
+                    Succeeded = true,
+                    OrderId = order.Id,
+                    FinalPaymentStatus = order.PaymentStatus,
+                    AlreadyProcessed = true
+                };
+            }
+
+            if (verification.IsValid && verification.Outcome == PaymentStatus.Paid)
+            {
+                order.PaymentStatus = PaymentStatus.Paid;
+                order.PaidAt = DateTimeOffset.UtcNow;
+                order.GatewayReference = verification.GatewayReference;
+
+                if (!string.IsNullOrWhiteSpace(verification.Channel))
+                {
+                    var channelLabel = $"Online ({verification.Channel.Trim()})";
+                    order.PaymentMethod = channelLabel.Length <= 30 ? channelLabel : channelLabel[..30];
+                }
+
+                order.Status = OrderStatus.Pending;
+                order.UpdatedAt = DateTimeOffset.UtcNow;
+
+                await _db.SaveChangesAsync();
+                await tx.CommitAsync();
+
+                return new PaymentFinalizationResult
+                {
+                    Succeeded = true,
+                    OrderId = order.Id,
+                    FinalPaymentStatus = PaymentStatus.Paid,
+                    AlreadyProcessed = false
+                };
+            }
+
+            var failedStatus = verification.Outcome == PaymentStatus.Cancelled
+                ? PaymentStatus.Cancelled
+                : PaymentStatus.Failed;
+
+            order.PaymentStatus = failedStatus;
+            order.GatewayReference = verification.GatewayReference;
+
+            if (order.Status != OrderStatus.Cancelled)
+            {
+                order.Status = OrderStatus.Cancelled;
+                foreach (var item in order.OrderItems)
+                {
+                    item.Product.StockQuantity += item.Quantity;
+                }
+            }
+
+            order.UpdatedAt = DateTimeOffset.UtcNow;
+
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            return new PaymentFinalizationResult
+            {
+                Succeeded = true,
+                OrderId = order.Id,
+                FinalPaymentStatus = failedStatus,
+                AlreadyProcessed = false,
+                ErrorMessage = verification.FailureReason
+            };
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await tx.RollbackAsync();
+            return new PaymentFinalizationResult
+            {
+                Succeeded = false,
+                ErrorMessage = "Payment update conflicted with another request. Please refresh and check your order status."
+            };
+        }
     }
 
     public async Task<PagedResult<Order>> GetOrdersAsync(OrderStatus? status, string? orderIdQuery, int page = 1)
@@ -261,6 +428,13 @@ public class OrderService : IOrderService
             return new ServiceResult(false, $"Invalid status transition from {order.Status} to {newStatus}.");
         }
 
+        if (order.PaymentMethod != "CashOnDelivery" &&
+            order.PaymentStatus != PaymentStatus.Paid &&
+            newStatus != OrderStatus.Cancelled)
+        {
+            return new ServiceResult(false, "Cannot advance an online order before payment is completed.");
+        }
+
         await using var tx = await _db.Database.BeginTransactionAsync();
 
         if (newStatus == OrderStatus.Cancelled)
@@ -277,6 +451,16 @@ public class OrderService : IOrderService
                     product.StockQuantity += item.Quantity;
                 }
             }
+
+            if (order.PaymentMethod != "CashOnDelivery" && order.PaymentStatus == PaymentStatus.Pending)
+            {
+                order.PaymentStatus = PaymentStatus.Cancelled;
+            }
+        }
+        else if (newStatus == OrderStatus.Delivered && order.PaymentMethod == "CashOnDelivery")
+        {
+            order.PaymentStatus = PaymentStatus.Paid;
+            order.PaidAt ??= DateTimeOffset.UtcNow;
         }
 
         order.Status = newStatus;
