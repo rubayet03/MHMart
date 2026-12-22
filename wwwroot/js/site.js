@@ -469,7 +469,35 @@ document.addEventListener('DOMContentLoaded', () => {
     const checkoutForm = document.querySelector('form[data-checkout-form]');
     if (checkoutForm) {
         const submitBtn = checkoutForm.querySelector('[data-checkout-submit]');
-        const defaultSubmitText = submitBtn ? submitBtn.textContent : '';
+        const paymentRadios = checkoutForm.querySelectorAll('input[name="PaymentMethod"]');
+
+        const getSelectedPaymentMethod = () => {
+            const checked = checkoutForm.querySelector('input[name="PaymentMethod"]:checked');
+            return checked ? checked.value : 'CashOnDelivery';
+        };
+
+        const syncPaymentMethodUi = () => {
+            const isOnline = getSelectedPaymentMethod() === 'OnlinePayment';
+
+            paymentRadios.forEach((radio) => {
+                const card = radio.closest('.mh-zone-card, .mh-payment-card');
+                if (card) {
+                    card.classList.toggle('is-selected', radio.checked);
+                }
+            });
+
+            if (submitBtn && checkoutForm.dataset.submitting !== 'true') {
+                submitBtn.textContent = isOnline
+                    ? 'Proceed to Payment'
+                    : 'Place Order (Cash on Delivery)';
+            }
+        };
+
+        paymentRadios.forEach((radio) => {
+            radio.addEventListener('change', syncPaymentMethodUi);
+        });
+
+        syncPaymentMethodUi();
 
         checkoutForm.addEventListener('submit', (event) => {
             if (checkoutForm.dataset.submitting === 'true') {
@@ -488,7 +516,9 @@ document.addEventListener('DOMContentLoaded', () => {
             checkoutForm.dataset.submitting = 'true';
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'Placing Order...';
+                submitBtn.textContent = getSelectedPaymentMethod() === 'OnlinePayment'
+                    ? 'Redirecting to Payment...'
+                    : 'Placing Order...';
             }
         });
 
@@ -497,8 +527,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 delete checkoutForm.dataset.submitting;
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.textContent = defaultSubmitText;
                 }
+                syncPaymentMethodUi();
+            } else {
+                syncPaymentMethodUi();
             }
         });
     }

@@ -1650,6 +1650,25 @@ a:hover {
   font-size: 1.05rem;
 }
 
+.mh-payment-pill {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mh-ink-muted);
+  background-color: var(--mh-surface-muted);
+  border: 1px solid var(--mh-border);
+  border-radius: 999px;
+}
+
+.mh-zone-card.is-selected .mh-payment-pill,
+.mh-zone-card:has(input:checked) .mh-payment-pill {
+  color: var(--mh-accent);
+  background-color: var(--mh-surface);
+  border-color: var(--mh-accent);
+}
+
 .mh-checkout-items {
   max-height: 290px;
   overflow-y: auto;

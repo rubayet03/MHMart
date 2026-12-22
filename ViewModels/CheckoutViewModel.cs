@@ -25,6 +25,10 @@ public class CheckoutViewModel
     [Display(Name = "Delivery Zone")]
     public DeliveryZone DeliveryZone { get; set; } = DeliveryZone.InsideDhaka;
 
+    [Required(ErrorMessage = "Please select a payment method.")]
+    [Display(Name = "Payment Method")]
+    public string PaymentMethod { get; set; } = "CashOnDelivery";
+
     public IReadOnlyList<CartItemViewModel> Items { get; set; } = Array.Empty<CartItemViewModel>();
     public decimal SubTotal { get; set; }
     public decimal InsideDhakaFee { get; set; }

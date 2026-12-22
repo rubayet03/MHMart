@@ -5,6 +5,8 @@
     ViewData["Title"] = "Checkout";
     string itemCountLabel = Model.TotalItems == 1 ? "1 item" : $"{Model.TotalItems} items";
     bool isInsideDhaka = Model.DeliveryZone != DeliveryZone.OutsideDhaka;
+    bool isOnlinePayment = string.Equals(Model.PaymentMethod, "OnlinePayment", StringComparison.OrdinalIgnoreCase);
+    bool isCashOnDelivery = !isOnlinePayment;
 }
 
 <section class="mh-fade-up mb-4" aria-label="Breadcrumb">
@@ -27,7 +29,7 @@
     <div class="mb-4">
         <h1 id="mh-checkout-heading" class="mh-catalog-title mb-1">Checkout</h1>
         <p class="text-muted mh-catalog-summary mb-0">
-            Review your details and confirm your Cash on Delivery order.
+            Review your details, delivery zone, and payment method.
         </p>
     </div>
 
@@ -137,17 +139,52 @@
                         <h2 class="h5 fw-bold mb-0">Payment Method</h2>
                     </div>
 
-                    <div class="mh-checkout-cod-box p-3 d-flex align-items-start gap-3">
-                        <div class="mh-checkout-cod-icon flex-shrink-0" aria-hidden="true">
-                            <i class="bi bi-cash-coin"></i>
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="payment-cod"
+                                   class="mh-zone-card mh-payment-card p-3 h-100 @(isCashOnDelivery ? "is-selected" : string.Empty)">
+                                <div class="d-flex align-items-start gap-2">
+                                    <input type="radio"
+                                           asp-for="PaymentMethod"
+                                           id="payment-cod"
+                                           value="CashOnDelivery"
+                                           class="form-check-input mt-1 flex-shrink-0" />
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="fw-semibold text-dark">Cash on Delivery</div>
+                                        <p class="small text-muted mb-0 mt-1">
+                                            Pay in cash upon delivery. No advance payment required.
+                                        </p>
+                                    </div>
+                                </div>
+                            </label>
                         </div>
-                        <div>
-                            <div class="fw-semibold text-dark">Cash on Delivery</div>
-                            <p class="small text-muted mb-0 mt-1">
-                                Pay in cash upon delivery. No advance payment required.
-                            </p>
+
+                        <div class="col-12 col-sm-6">
+                            <label for="payment-online"
+                                   class="mh-zone-card mh-payment-card p-3 h-100 @(isOnlinePayment ? "is-selected" : string.Empty)">
+                                <div class="d-flex align-items-start gap-2">
+                                    <input type="radio"
+                                           asp-for="PaymentMethod"
+                                           id="payment-online"
+                                           value="OnlinePayment"
+                                           class="form-check-input mt-1 flex-shrink-0" />
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="fw-semibold text-dark">Online Payment</div>
+                                        <p class="small text-muted mb-0 mt-1">
+                                            Pay securely online via bKash, Nagad, or Card.
+                                        </p>
+                                        <div class="d-flex flex-wrap gap-1 mt-2">
+                                            <span class="mh-payment-pill">bKash</span>
+                                            <span class="mh-payment-pill">Nagad</span>
+                                            <span class="mh-payment-pill">Card</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </label>
                         </div>
                     </div>
+
+                    <span asp-validation-for="PaymentMethod" class="text-danger small d-block mt-2"></span>
                 </div>
             </div>
 
@@ -219,7 +256,7 @@
                         <button type="submit"
                                 class="btn btn-mh-primary btn-lg"
                                 data-checkout-submit>
-                            Place Order (Cash on Delivery)
+                            @(isOnlinePayment ? "Proceed to Payment" : "Place Order (Cash on Delivery)")
                         </button>
                     </div>
 
