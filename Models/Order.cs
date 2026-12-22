@@ -16,6 +16,10 @@ public class Order
     public decimal SubTotal { get; set; }
     public decimal GrandTotal { get; set; }
     public string PaymentMethod { get; set; } = "CashOnDelivery";
+    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
+    public string? TransactionId { get; set; }
+    public string? GatewayReference { get; set; }
+    public DateTimeOffset? PaidAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public uint Version { get; set; }
     public ApplicationUser User { get; set; } = null!;

@@ -291,6 +291,10 @@ public static class DbSeeder
                     SubTotal = subTotal,
                     GrandTotal = subTotal + deliveryFee,
                     PaymentMethod = "CashOnDelivery",
+                    PaymentStatus = status == OrderStatus.Delivered ? PaymentStatus.Paid : PaymentStatus.Unpaid,
+                    TransactionId = null,
+                    GatewayReference = null,
+                    PaidAt = status == OrderStatus.Delivered ? updatedAt : null,
                     UpdatedAt = updatedAt,
                     OrderItems = orderItems
                 });

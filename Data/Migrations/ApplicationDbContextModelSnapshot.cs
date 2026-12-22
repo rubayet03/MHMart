@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204094513_InitialCreate";
+    public override string LastMigrationId => "20261222210329_AddPaymentGatewayFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -137,16 +137,28 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
 
+                b.Property<string>("GatewayReference")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
                 b.Property<decimal>("GrandTotal")
                     .HasColumnType("numeric(12,2)");
 
                 b.Property<DateTimeOffset>("OrderDate")
                     .HasColumnType("timestamptz");
 
+                b.Property<DateTimeOffset?>("PaidAt")
+                    .HasColumnType("timestamptz");
+
                 b.Property<string>("PaymentMethod")
                     .IsRequired()
                     .HasMaxLength(30)
                     .HasColumnType("character varying(30)");
+
+                b.Property<string>("PaymentStatus")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
 
                 b.Property<string>("ShippingAddress")
                     .IsRequired()
@@ -171,6 +183,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal>("SubTotal")
                     .HasColumnType("numeric(12,2)");
 
+                b.Property<string>("TransactionId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
                 b.Property<DateTimeOffset?>("UpdatedAt")
                     .HasColumnType("timestamptz");
 
@@ -189,8 +205,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OrderDate")
                     .HasDatabaseName("IX_Orders_OrderDate");
 
+                b.HasIndex("PaymentStatus")
+                    .HasDatabaseName("IX_Orders_PaymentStatus");
+
                 b.HasIndex("Status")
                     .HasDatabaseName("IX_Orders_Status");
+
+                b.HasIndex("TransactionId")
+                    .IsUnique()
+                    .HasDatabaseName("UX_Orders_TransactionId");
 
                 b.HasIndex("UserId", "OrderDate")
                     .IsDescending(false, true)

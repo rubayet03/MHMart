@@ -18,15 +18,19 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasKey(o => o.Id);
 
         builder.Property(o => o.OrderDate).HasColumnType("timestamptz");
+        builder.Property(o => o.PaidAt).HasColumnType("timestamptz");
         builder.Property(o => o.UpdatedAt).HasColumnType("timestamptz");
 
         builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(o => o.DeliveryZone).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(o => o.PaymentStatus).HasConversion<string>().HasMaxLength(20).IsRequired();
 
         builder.Property(o => o.ShippingName).IsRequired().HasMaxLength(100);
         builder.Property(o => o.ShippingPhone).IsRequired().HasMaxLength(20);
         builder.Property(o => o.ShippingAddress).IsRequired().HasMaxLength(300);
         builder.Property(o => o.PaymentMethod).IsRequired().HasMaxLength(30);
+        builder.Property(o => o.TransactionId).HasMaxLength(64);
+        builder.Property(o => o.GatewayReference).HasMaxLength(100);
 
         builder.Property(o => o.DeliveryFee).HasColumnType("numeric(12,2)");
         builder.Property(o => o.SubTotal).HasColumnType("numeric(12,2)");
@@ -41,6 +45,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.HasIndex(o => o.OrderDate).HasDatabaseName("IX_Orders_OrderDate");
         builder.HasIndex(o => o.Status).HasDatabaseName("IX_Orders_Status");
+        builder.HasIndex(o => o.PaymentStatus).HasDatabaseName("IX_Orders_PaymentStatus");
+        builder.HasIndex(o => o.TransactionId).IsUnique().HasDatabaseName("UX_Orders_TransactionId");
         builder.HasIndex(o => new { o.UserId, o.OrderDate })
                .IsDescending(false, true)
                .HasDatabaseName("IX_Orders_UserId_OrderDate");
