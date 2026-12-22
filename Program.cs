@@ -49,6 +49,16 @@ builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
+var paymentProvider = builder.Configuration["PaymentGateway:Provider"]?.Trim() ?? "Mock";
+if (paymentProvider.Equals("Mock", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddScoped<IPaymentGatewayService, MockPaymentGatewayService>();
+}
+else
+{
+    throw new InvalidOperationException($"Unsupported PaymentGateway:Provider '{paymentProvider}'.");
+}
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
